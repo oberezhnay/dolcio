@@ -17,7 +17,7 @@ The first release runs for one account, with local data only. No sync, but with 
   - `src/domain`: pure calculation functions (scaling, cost, overhead, profit). No database, no React. Fully unit-tested.
   - `src/services`: all data access (`orderService`, `recipeService`, `ingredientService`, etc.). Services read data, call domain functions, write results. Components never query the database directly. This keeps the later move to a backend with login a change in one layer.
 - **State:** no Redux. Data comes from the database through Drizzle `useLiveQuery` (reactive queries) behind service hooks. Local UI state uses `useState`; Zustand only if shared UI state actually appears.
-- **IDs:** every record gets an internal id. Names are never used as keys.
+- **IDs:** every record gets an internal id (UUID string, so ids stay unique after a future sync). Names are never used as keys.
 - **Deletion:** records referenced elsewhere (ingredients, recipes, assortment, decor) are archived (`archived_at`), not deleted.
 - **Money:** stored as integers in the smallest currency unit (bani / kopiyky). No floats in storage.
 - **Currency:** one currency per account, chosen by the user in settings. Supported at launch: RON (default) and UAH; the list is extendable. Amounts are not converted: changing the currency only changes the label, so the settings screen warns about this. Formatting uses `Intl.NumberFormat` with the current language and currency.
@@ -104,7 +104,7 @@ The first release runs for one account, with local data only. No sync, but with 
 
 **OrderLineIngredient**: id, order_line_id, ingredient_id, qty (scaled, editable copy)
 
-**OrderDecor**: id, order_id, decor_id **or** manual_name, qty, cost
+**OrderDecor**: id, order_id, decor_id **or** manual_name, qty, unit_cost (per piece)
 
 **OverheadMonth**: month, total_amount, distribution (`by_weight` | `by_price` | `percent` | `fixed_per_order`), percent (if `percent`), fixed_amount (if `fixed_per_order`), closed_at
 
