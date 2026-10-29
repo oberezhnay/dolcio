@@ -1,18 +1,34 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
+import { Stack } from 'expo-router';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import migrations from '../../drizzle/migrations';
+import { db } from '@/db/client';
 
-SplashScreen.preventAutoHideAsync();
+export default function RootLayout() {
+  const { success, error } = useMigrations(db, migrations);
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
-  return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
-  );
+  if (error) {
+    // TODO(step 3): localized error screen.
+    return (
+      <View style={styles.center}>
+        <Text>Database migration failed: {error.message}</Text>
+      </View>
+    );
+  }
+
+  if (!success) {
+    return null;
+  }
+
+  return <Stack />;
 }
+
+const styles = StyleSheet.create({
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 16,
+  },
+});

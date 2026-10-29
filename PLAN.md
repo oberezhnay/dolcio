@@ -1,0 +1,190 @@
+# Dolcio: project plan
+
+Working name: **Dolcio** (availability in App Store, Google Play and trademark registries not yet checked).
+
+## 1. Goal
+
+A mobile app (Android first, iOS later) for a home confectioner: an order calendar, cost and profit per cake, and a shopping list for upcoming orders. The web version is secondary.
+
+The first release runs for one account, with local data only. No sync, but with manual backup and restore.
+
+## 2. Decisions (log)
+
+- **Platform:** Expo (React Native) with Expo Router. One codebase for Android, iOS and web (react-native-web). Mobile is the primary target.
+- **Google Play:** published as an AAB built with EAS Build, submitted with EAS Submit. Play App Signing manages the signing key.
+- **Local database:** expo-sqlite with Drizzle ORM (typed schema, migrations).
+- **Layers:**
+  - `src/domain`: pure calculation functions (scaling, cost, overhead, profit). No database, no React. Fully unit-tested.
+  - `src/services`: all data access (`orderService`, `recipeService`, `ingredientService`, etc.). Services read data, call domain functions, write results. Components never query the database directly. This keeps the later move to a backend with login a change in one layer.
+- **State:** no Redux. Data comes from the database through Drizzle `useLiveQuery` (reactive queries) behind service hooks. Local UI state uses `useState`; Zustand only if shared UI state actually appears.
+- **IDs:** every record gets an internal id. Names are never used as keys.
+- **Deletion:** records referenced elsewhere (ingredients, recipes, assortment, decor) are archived (`archived_at`), not deleted.
+- **Money:** stored as integers in the smallest currency unit (bani / kopiyky). No floats in storage.
+- **Currency:** one currency per account, chosen by the user in settings. Supported at launch: RON (default) and UAH; the list is extendable. Amounts are not converted: changing the currency only changes the label, so the settings screen warns about this. Formatting uses `Intl.NumberFormat` with the current language and currency.
+- **Languages:** Ukrainian, English, Romanian. i18next + react-i18next, device language detected with expo-localization, override in settings. Fallback: English. All UI strings live in translation files from the first screen; no hard-coded text. Dates are formatted with date-fns locales (`uk`, `enUS`, `ro`). User-entered data (ingredient, recipe, client names) is not translated.
+- **Rounding:** intermediate calculations are not rounded. Only the final amounts (direct cost, overhead share, total cost, profit) are rounded to the minor unit (half-up).
+- **Ingredient prices:** stored as a package price: `package_size` (in base units) + `package_price` (minor units), e.g. 500 g for 8900. Price per base unit is derived at calculation time. This avoids fractional kopiyky per gram and matches how prices appear on receipts.
+- **Units:** a limited set (g, ml, pcs). Converted to base units on save.
+- **Recipes:** a separate `Recipe` entity with a yield (weight or portions) and lines that reference ingredients or other recipes (sub-recipes: sponge, cream, filling). Assortment items and recipe-type decor both point to a recipe.
+- **Cakes are unique:** an assortment recipe is a template. When an order line is created, the recipe is scaled to the order weight and copied into the order line (flattened to ingredients). The confectioner can then edit that copy. Edits never change the template.
+- **Orders have lines:** one order can contain several items (cake + cupcakes).
+- **Overhead:** monthly overhead (electricity, gas, fuel for shopping, internet, phone, kitchen share, equipment depreciation) is split across the month's orders in proportion to order weight (`by_weight`) or order price (`by_price`), chosen in settings. Can be switched to a percentage of direct cost or a fixed amount per order. When splitting, the rounded shares must add up exactly to the monthly total (largest remainder method).
+- **Decor:** two types. `recipe` (made in-house, references a `Recipe`) or `manual` (bought, with an estimated cost entered by hand).
+- **Packaging:** entered per order as a manual cost (box, board, ribbon).
+- **Cost snapshot:**
+  - `direct` (ingredients + decor + packaging) is calculated from current prices when the order is created and recalculated when the order is edited, while the order is not `done` or `cancelled`. After that it is frozen, so later price changes do not alter historical profit.
+  - `overhead_share` is recalculated for all orders of the month until the month is closed (`OverheadMonth.closed_at`), then frozen. This is required because with `by_weight` and `by_price` each share depends on all other orders of the month.
+  - `cancelled` orders are excluded from the overhead split.
+- **Payment:** separate from production status. The confectioner enters the prepayment amount manually; the app only records it. Remaining balance = `price − prepayment`. A `paid` flag marks that the order is fully paid.
+- **Backup:** export of the whole database to a file (via the system share sheet) and import from it. Part of the MVP.
+- **Styling:** StyleSheet with design tokens from `src/theme`. No Sass, BEM or NativeWind.
+- **Themes:** light and dark. Color tokens are semantic (`background`, `surface`, `text`, `textMuted`, `primary`, `danger`, ...) with a value per theme; components never use raw colors. Default follows the system (`useColorScheme`), override in settings.
+- **Telegram bot with manual confirmation:** planned for after release. The order model already has `source` (`manual` | `telegram`) and `status` (`pending` for unconfirmed).
+- **Multi-account, login, sync:** after release. Requires a backend (Node.js, Express, PostgreSQL).
+
+## 3. Scope
+
+### Stage 1: MVP
+- Ingredients: list, add, edit package price, price update date, archive.
+- Recipes: with yield, ingredients and sub-recipes.
+- Assortment: 7–10 items based on recipes, with automatic scaling to order weight.
+- Decor: recipe-based items and manual-price items.
+- Orders: create, edit, several lines per order, per-order recipe copy, statuses, prepayment, paid flag, packaging, cost calculation, overhead share, profit.
+- Calendar: month and week views, list of what to prepare for the selected day.
+- Settings: monthly overhead, distribution method, closing a month, units, language, currency, theme.
+- Localization: Ukrainian, English, Romanian.
+- Backup: export and import of all data.
+
+### Stage 2
+- Shopping list for a chosen period, with identical ingredients aggregated.
+- Stock tracking, subtracting stock from the needed amount.
+
+### Stage 3
+- Profit reports per order and per period.
+- Export to a spreadsheet.
+
+### Backlog (after release)
+- Telegram bot: client sends a request, confectioner confirms with buttons, order appears in the calendar.
+- Multi-account, login, sync between devices (backend required).
+- Stock deduction when production happens.
+- Party helper: suggests cake size and tiers based on guest count.
+- Labour time tracking, for overhead per hour.
+- Push notifications (expo-notifications) for upcoming orders.
+
+## 4. Stack
+
+- **App:** Expo SDK, Expo Router (file-based navigation), React Native, TypeScript
+- **Navigation:** Expo Router, bottom tabs
+- **Calendar:** react-native-calendars or a custom component
+- **Database:** expo-sqlite + Drizzle ORM (`useLiveQuery` for reactive reads)
+- **State:** database via services and live queries; `useState` for UI; Zustand only if needed
+- **Forms and validation:** React Hook Form + Zod
+- **Dates:** date-fns (locales `uk`, `enUS`, `ro`)
+- **Localization:** i18next + react-i18next, expo-localization; numbers and money via `Intl.NumberFormat`
+- **Styling:** StyleSheet + tokens in `src/theme`
+- **Testing:** Jest + React Native Testing Library. `src/domain` (scaling, rounding, overhead, profit) gets full unit tests.
+- **Build and release:** EAS Build (AAB), EAS Submit
+- **Later:** expo-notifications; backend with Node.js, Express, PostgreSQL
+
+## 5. Data model
+
+**Ingredient**: id, name, unit (`g` | `ml` | `pcs`), package_size (base units), package_price (minor units), price_updated_at, archived_at
+
+**Recipe**: id, name, yield_weight (or yield_portions), archived_at
+
+**RecipeLine**: id, recipe_id, ingredient_id **or** sub_recipe_id, qty (base units; for a sub-recipe, the weight of it used)
+
+**AssortmentItem**: id, name, recipe_id, default_price, unit_weight (for items sold by pieces or portions, so `by_weight` overhead can count them), archived_at
+
+**DecorItem**: id, name, type (`recipe` | `manual`), recipe_id (if `recipe`), manual_cost (if `manual`), archived_at
+
+**Order**: id, client_name, client_contact, due_at, status, source (`manual` | `telegram`), price, prepayment, paid (bool), packaging_cost, notes, cost_snapshot { direct, overhead_share, calculated_at, direct_frozen, overhead_frozen }
+
+**OrderLine**: id, order_id, item_id (template it came from), weight (or qty)
+
+**OrderLineIngredient**: id, order_line_id, ingredient_id, qty (scaled, editable copy)
+
+**OrderDecor**: id, order_id, decor_id **or** manual_name, qty, cost
+
+**OverheadMonth**: month, total_amount, distribution (`by_weight` | `by_price` | `percent` | `fixed_per_order`), percent (if `percent`), fixed_amount (if `fixed_per_order`), closed_at
+
+**Settings** (single row): language (`uk` | `en` | `ro` | null for device language), currency (`RON` | `UAH`, default `RON`), theme (`system` | `light` | `dark`, default `system`), default_distribution
+
+**Order statuses (production):** `pending` → `confirmed` → `in_progress` → `done`, or `cancelled`
+
+**Payment (separate):** `prepayment` amount + `paid` flag. Balance = `price − prepayment` until `paid`.
+
+## 6. Calculation formulas
+
+All functions live in `src/domain` and are pure.
+
+- Price per base unit: `package_price / package_size` (not rounded)
+- Recipe scaling for an order line: `line.qty × (order_line.weight / recipe.yield_weight)`; sub-recipes are expanded recursively into ingredients
+- Ingredient cost: `Σ qty × price_per_base_unit`
+- Direct cost: ingredients (from the order's copy) + decor + packaging
+- Overhead share:
+  - `by_weight`: `total_overhead_for_month × order_weight / Σ weights of active orders in the month`
+  - `by_price`: `total_overhead_for_month × order_price / Σ prices of active orders in the month`
+  - For both: active means not `cancelled`; an empty month (sum 0) means no split; order weight = Σ line weights (pieces × `unit_weight`); rounded shares are adjusted by the largest remainder method so they sum to the total
+  - `percent`: `direct_cost × percent`
+  - `fixed_per_order`: `fixed_amount`
+- Cost: direct + overhead share
+- Profit: `price − cost`
+- Balance due: `paid ? 0 : price − prepayment`
+- Rounding: only final amounts, to the minor unit, half-up
+
+## 7. Screens
+
+1. **Calendar** (home): month and week, orders by time, "what to prepare" list for the day.
+2. **Orders**: list with filters (status, date, unpaid), create and edit form with lines and editable recipe copy, order card with cost breakdown.
+3. **Assortment**: list, item form with recipe and live cost calculation.
+4. **Shopping list** (stage 2): placeholder until stage 2.
+5. **More**: ingredients, recipes, decor, profit (stage 3), settings (overhead, closing a month, units), backup (export/import).
+
+## 8. Design
+
+- **Now:** wireframes for the order form and the recipe form (hand-drawn or in a simple tool).
+- **Before the first screen:** minimal design system (colors, typography, spacing, components: button, input, card, list). Tokens live in `src/theme`.
+- **After the first working screen:** full design, based on real data.
+
+## 9. Build order
+
+1. Project setup: `git init`, `create-expo-app` with Expo Router, TypeScript, expo-sqlite, Drizzle, Jest.
+2. `src/domain`: scaling, rounding, cost, overhead, profit, with full unit tests.
+3. Minimal design system in `src/theme`, base components, i18n setup (uk, en, ro) and money/date formatting helpers.
+4. Ingredients screen, backed by the service layer.
+5. Recipes with sub-recipes.
+6. Assortment with recipe scaling.
+7. Decor.
+8. Overhead settings (needed before orders).
+9. Orders: lines, recipe copy, cost snapshot, overhead share, payment.
+10. Calendar.
+11. Profit per order.
+12. Backup: export and import.
+13. Stage 2: shopping list and stock.
+14. Stage 3: reports.
+15. Release: EAS Build, Play Console listing, privacy policy, Data safety form.
+
+## 10. Release checklist (Google Play)
+
+- One-time developer registration fee (25 USD).
+- Public privacy policy URL (required even for local-only apps).
+- Data safety form in Play Console (local data only, so simpler).
+- AAB build with Play App Signing.
+- Store listing in Ukrainian, English and Romanian: short and full description, screenshots, icon.
+
+## 11. Open questions
+
+- Markup: automatic percentage (cost × coefficient), or does the confectioner always enter the price?
+- Which units does the confectioner actually use?
+- App name: confirm Dolcio after checking App Store, Google Play and trademark registries.
+
+### Resolved
+- Recipes: each cake is unique. Assortment recipes are templates copied into the order and edited there.
+- Prepayment: an amount entered manually; the app only records it.
+- Overhead split: proportional to order weight or price (user's choice), not equal per order.
+- Languages: Ukrainian, English, Romanian. Currency: user's choice, RON (default) and UAH.
+
+## 12. Out of scope for the first release
+
+Sync, multi-account, Telegram bot, labour time tracking, stock deduction at production, iOS release.
