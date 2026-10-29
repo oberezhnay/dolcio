@@ -1,0 +1,29 @@
+import { format, type Locale } from 'date-fns';
+import { enUS, ro, uk } from 'date-fns/locale';
+
+import type { Language } from './language';
+
+export const CURRENCIES = ['RON', 'UAH'] as const;
+export type Currency = (typeof CURRENCIES)[number];
+
+const DATE_LOCALES: Record<Language, Locale> = { uk, en: enUS, ro };
+
+/** Both supported currencies have 100 minor units. */
+const MINOR_PER_MAJOR = 100;
+
+/** 125050 (minor units) → "1.250,50 RON" / "1 250,50 ₴" depending on language. */
+export function formatMoney(minor: number, currency: Currency, language: Language): string {
+  return new Intl.NumberFormat(language, { style: 'currency', currency }).format(
+    minor / MINOR_PER_MAJOR,
+  );
+}
+
+/** "3 листопада 2026" / "3 noiembrie 2026" / "3 November 2026" */
+export function formatDate(date: Date, language: Language): string {
+  return format(date, 'd MMMM yyyy', { locale: DATE_LOCALES[language] });
+}
+
+/** Calendar header, standalone month name: "листопад 2026". */
+export function formatMonth(date: Date, language: Language): string {
+  return format(date, 'LLLL yyyy', { locale: DATE_LOCALES[language] });
+}

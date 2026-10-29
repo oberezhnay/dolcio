@@ -18,6 +18,11 @@ expo-sqlite is a native module, so on a device the app runs in a development bui
 ## Structure
 
 - `src/app` — screens and layouts (Expo Router). Only routes live here.
+- `src/domain` — pure calculations (scaling, cost, overhead, profit). No database, no React.
+- `src/services` — all data access. Components never query the database directly.
+- `src/providers` — app-wide React context (settings).
+- `src/i18n` — translations (`locales/en.ts` is the source of keys), language resolution, money/date formatting.
+- `src/theme` — design tokens (semantic colors per light/dark theme, spacing, radius, typography) and `useTheme`.
 - `src/db` — Drizzle schema and database client.
 - `drizzle/` — generated SQL migrations (do not edit by hand).
 - `src/__tests__` — tests.
