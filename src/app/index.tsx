@@ -1,18 +1,13 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+
+import { AppText, Button, Screen } from '@/components/ui';
 
 // Placeholder until the Calendar screen (step 10).
 export default function Index() {
   return (
-    <View style={styles.container}>
-      <Text>Dolcio</Text>
-    </View>
+    <Screen>
+      <AppText variant="heading">Dolcio</AppText>
+      <Button label="Preview" variant="secondary" onPress={() => router.push('/preview')} />
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});

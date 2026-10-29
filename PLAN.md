@@ -143,7 +143,7 @@ All functions live in `src/domain` and are pure.
 
 ## 8. Design
 
-- **Now:** wireframes for the order form and the recipe form (hand-drawn or in a simple tool).
+- **Mockup:** Claude Design, theme "Plum", font Manrope: https://claude.ai/artifact/2k6ABr6F5tKTs4MMBYMdP6 (tokens, components, order form, order card, calendar, recipe form).
 - **Before the first screen:** minimal design system (colors, typography, spacing, components: button, input, card, list). Tokens live in `src/theme`.
 - **After the first working screen:** full design, based on real data.
 

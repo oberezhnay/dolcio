@@ -1,6 +1,6 @@
 import { useColorScheme } from 'react-native';
 
-import { useSettings } from '@/providers/settings-provider';
+import { useSettings } from '@/providers/settings-context';
 
 import { resolveColorScheme } from './scheme';
 import { colors, radius, spacing, typography } from './tokens';

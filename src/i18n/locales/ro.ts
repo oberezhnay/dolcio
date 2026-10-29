@@ -17,6 +17,15 @@ export const ro: Translation = {
     shopping: 'Cumpărături',
     more: 'Mai mult',
   },
+  orders: {
+    status: {
+      pending: 'În așteptare',
+      confirmed: 'Confirmată',
+      in_progress: 'În lucru',
+      done: 'Gata',
+      cancelled: 'Anulată',
+    },
+  },
   settings: {
     title: 'Setări',
     language: 'Limba',

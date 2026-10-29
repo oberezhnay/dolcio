@@ -1,5 +1,12 @@
+import {
+  Manrope_400Regular,
+  Manrope_600SemiBold,
+  Manrope_700Bold,
+  useFonts,
+} from '@expo-google-fonts/manrope';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,10 +17,17 @@ import { db } from '@/db/client';
 import '@/i18n';
 import { SettingsProvider } from '@/providers/settings-provider';
 import { ensureSettings } from '@/services/settings-service';
-import { useTheme } from '@/theme';
+import { fonts, useTheme } from '@/theme';
+
+SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const { success, error: migrationError } = useMigrations(db, migrations);
+  const [fontsLoaded, fontError] = useFonts({
+    Manrope_400Regular,
+    Manrope_600SemiBold,
+    Manrope_700Bold,
+  });
   const [ready, setReady] = useState(false);
   const [setupError, setSetupError] = useState<Error>();
 
@@ -23,11 +37,20 @@ export default function RootLayout() {
     }
   }, [success]);
 
+  // A font error is not fatal: text falls back to the system font.
+  const loaded = ready && (fontsLoaded || fontError !== null);
   const error = migrationError ?? setupError;
+
+  useEffect(() => {
+    if (loaded || error) {
+      SplashScreen.hideAsync();
+    }
+  }, [loaded, error]);
+
   if (error) {
     return <DatabaseError message={error.message} />;
   }
-  if (!ready) {
+  if (!loaded) {
     return null;
   }
 
@@ -46,6 +69,12 @@ function ThemedStack() {
     <ThemeProvider
       value={{
         ...base,
+        fonts: {
+          regular: { fontFamily: fonts.regular, fontWeight: 'normal' },
+          medium: { fontFamily: fonts.semiBold, fontWeight: 'normal' },
+          bold: { fontFamily: fonts.bold, fontWeight: 'normal' },
+          heavy: { fontFamily: fonts.bold, fontWeight: 'normal' },
+        },
         colors: {
           ...base.colors,
           primary: colors.primary,

@@ -17,6 +17,15 @@ export const uk: Translation = {
     shopping: 'Закупівлі',
     more: 'Більше',
   },
+  orders: {
+    status: {
+      pending: 'Очікує',
+      confirmed: 'Підтверджено',
+      in_progress: 'В роботі',
+      done: 'Готово',
+      cancelled: 'Скасовано',
+    },
+  },
   settings: {
     title: 'Налаштування',
     language: 'Мова',

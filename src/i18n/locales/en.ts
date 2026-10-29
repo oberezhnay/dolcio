@@ -16,6 +16,15 @@ export const en = {
     shopping: 'Shopping',
     more: 'More',
   },
+  orders: {
+    status: {
+      pending: 'Pending',
+      confirmed: 'Confirmed',
+      in_progress: 'In progress',
+      done: 'Done',
+      cancelled: 'Cancelled',
+    },
+  },
   settings: {
     title: 'Settings',
     language: 'Language',

@@ -1,4 +1,4 @@
-import { useSettings } from '@/providers/settings-provider';
+import { useSettings } from '@/providers/settings-context';
 
 import { formatDate, formatMoney, formatMonth } from './format';
 
