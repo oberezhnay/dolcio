@@ -33,3 +33,12 @@ describe('<TextField />', () => {
     expect(screen.queryByText('Ціна для клієнта')).toBeNull();
   });
 });
+
+describe('<TextField hideLabel />', () => {
+  test('keeps the label for screen readers but does not show it', async () => {
+    await render(<TextField label="Борошно" hideLabel value="300" unit="г" onChangeText={() => {}} />);
+
+    expect(screen.getByLabelText('Борошно')).toBeOnTheScreen();
+    expect(screen.queryByText('Борошно')).toBeNull();
+  });
+});

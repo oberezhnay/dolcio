@@ -3,6 +3,7 @@ export * from './button';
 export * from './card';
 export * from './confirm-sheet';
 export * from './empty-state';
+export * from './icon-button';
 export * from './list-item';
 export * from './screen';
 export * from './segmented-control';

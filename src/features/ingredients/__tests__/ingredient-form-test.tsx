@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 import i18n from '@/i18n';
 
+import { IngredientUnitInUseError } from '@/services/ingredient-service';
+
 import { toFormValues } from '../form-values';
 import { IngredientForm } from '../ingredient-form';
 
@@ -54,5 +56,26 @@ describe('<IngredientForm />', () => {
     await renderForm();
 
     expect(screen.getByText('RON')).toBeOnTheScreen();
+  });
+});
+
+describe('<IngredientForm /> unit in use', () => {
+  test('explains why the unit cannot change', async () => {
+    const onSubmit = jest.fn().mockRejectedValue(new IngredientUnitInUseError('used'));
+    await render(
+      <IngredientForm
+        initialValues={{ name: 'Масло', packUnit: 'g', packageAmount: '200', price: '13' }}
+        currency="RON"
+        onSubmit={onSubmit}
+        onCancel={() => {}}
+      />,
+    );
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'шт' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Зберегти' }));
+
+    expect(
+      await screen.findByText('Інгредієнт уже є в рецептах, тому одиницю змінити не можна'),
+    ).toBeOnTheScreen();
   });
 });

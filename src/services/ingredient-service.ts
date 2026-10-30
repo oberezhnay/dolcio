@@ -2,7 +2,7 @@ import { asc, eq, isNotNull, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { db } from '@/db/client';
-import { ingredients } from '@/db/schema';
+import { ingredients, recipeLines } from '@/db/schema';
 import { newId } from '@/lib/id';
 
 export type Ingredient = typeof ingredients.$inferSelect;
@@ -36,6 +36,11 @@ export async function getIngredient(id: string): Promise<Ingredient | undefined>
   return row;
 }
 
+/** Live query for every ingredient, archived too (names and prices in recipes). */
+export function allIngredientsQuery() {
+  return db.select().from(ingredients);
+}
+
 /** Live query for the list screen. Sort for display with a locale collator. */
 export function ingredientsQuery({ archived }: { archived: boolean }) {
   return db
@@ -49,10 +54,22 @@ export async function listIngredients(options: { archived: boolean }): Promise<I
   return ingredientsQuery(options);
 }
 
+/** Recipe quantities are stored in the ingredient's unit, so it cannot change once used. */
+export class IngredientUnitInUseError extends Error {}
+
+/** True when any recipe line uses the ingredient. */
+export async function isIngredientUsed(id: string): Promise<boolean> {
+  const rows = await db
+    .select({ id: recipeLines.id })
+    .from(recipeLines)
+    .where(eq(recipeLines.ingredientId, id))
+    .limit(1);
+  return rows.length > 0;
+}
+
 /**
  * Saves edits. The price date moves only when the price or package size changes.
- * TODO(step 5): once recipes reference ingredients, block changing the unit
- * of an ingredient that is in use.
+ * The unit cannot change while recipes use the ingredient.
  */
 export async function updateIngredient(
   id: string,
@@ -63,6 +80,9 @@ export async function updateIngredient(
   const current = await getIngredient(id);
   if (!current) {
     throw new Error(`Unknown ingredient: ${id}`);
+  }
+  if (values.unit !== current.unit && (await isIngredientUsed(id))) {
+    throw new IngredientUnitInUseError(`Ingredient ${id} is used in recipes`);
   }
   const priceChanged =
     values.packagePrice !== current.packagePrice || values.packageSize !== current.packageSize;

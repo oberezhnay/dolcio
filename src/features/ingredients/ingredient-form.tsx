@@ -4,10 +4,10 @@ import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Card, Screen, SegmentedControl, TextField } from '@/components/ui';
+import { AppText, Button, Card, Screen, SegmentedControl, TextField } from '@/components/ui';
 import type { Currency } from '@/i18n/format';
 import type { Translation } from '@/i18n/locales/en';
-import type { IngredientInput } from '@/services/ingredient-service';
+import { IngredientUnitInUseError, type IngredientInput } from '@/services/ingredient-service';
 import { useTheme } from '@/theme';
 
 import {
@@ -40,6 +40,7 @@ export function IngredientForm({
   const {
     control,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<IngredientFormValues>({
     resolver: zodResolver(ingredientFormSchema),
@@ -51,7 +52,14 @@ export function IngredientForm({
   const errorText = (message?: string): string | undefined =>
     message ? t(message as ErrorKey) : undefined;
 
-  const submit = handleSubmit((values) => onSubmit(toIngredientInput(values)));
+  const submit = handleSubmit(async (values) => {
+    try {
+      await onSubmit(toIngredientInput(values));
+    } catch (error) {
+      if (!(error instanceof IngredientUnitInUseError)) throw error;
+      setError('packUnit', { message: 'ingredients.errors.unitInUse' });
+    }
+  });
 
   return (
     <Screen
@@ -100,11 +108,18 @@ export function IngredientForm({
           control={control}
           name="packUnit"
           render={({ field }) => (
-            <SegmentedControl
-              options={PACK_UNITS.map((unit) => ({ value: unit, label: t(`units.${unit}`) }))}
-              value={field.value}
-              onChange={field.onChange}
-            />
+            <>
+              <SegmentedControl
+                options={PACK_UNITS.map((unit) => ({ value: unit, label: t(`units.${unit}`) }))}
+                value={field.value}
+                onChange={field.onChange}
+              />
+              {errors.packUnit?.message && (
+                <AppText variant="caption" color="danger">
+                  {errorText(errors.packUnit.message)}
+                </AppText>
+              )}
+            </>
           )}
         />
         <Controller

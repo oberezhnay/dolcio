@@ -58,8 +58,16 @@ export async function screenBackground(page: Page): Promise<string> {
     .evaluate((el) => getComputedStyle(el).backgroundColor);
 }
 
+/** Goes to the tab bar from wherever the test is (a pushed screen has no tab bar). */
+async function toTabs(page: Page): Promise<void> {
+  if (!(await page.getByRole('tab', { name: 'Більше' }).isVisible())) {
+    await page.goto('/');
+  }
+}
+
 /** Opens Більше → Інгредієнти. */
 export async function openIngredients(page: Page): Promise<void> {
+  await toTabs(page);
   await page.getByRole('tab', { name: 'Більше' }).click();
   await text(page, 'Інгредієнти').click();
   await expect(page.getByRole('tab', { name: 'Активні' })).toBeVisible();
@@ -83,6 +91,43 @@ export async function addIngredient(page: Page, data: IngredientData): Promise<v
   await expect(ingredientRow(page, data.name)).toBeVisible();
 }
 
+/** Opens Більше → Рецепти. */
+export async function openRecipes(page: Page): Promise<void> {
+  await toTabs(page);
+  await page.getByRole('tab', { name: 'Більше' }).click();
+  await text(page, 'Рецепти').click();
+  await expect(page.getByRole('tab', { name: 'Активні' })).toBeVisible();
+}
+
+export interface RecipeData {
+  name: string;
+  yield: string;
+  unit: 'г' | 'кг' | 'шт';
+  lines: { from: 'Інгредієнти' | 'Напівфабрикати'; name: string; qty: string }[];
+}
+
+/** Fills the recipe form (already open) without saving. */
+export async function fillRecipe(page: Page, data: RecipeData): Promise<void> {
+  await page.getByLabel('Назва').fill(data.name);
+  await page.getByLabel('Вихід').fill(data.yield);
+  await page.getByRole('tab', { name: data.unit, exact: true }).click();
+  for (const line of data.lines) {
+    await page.getByRole('button', { name: '+ Додати рядок' }).click();
+    await page.getByRole('tab', { name: line.from }).click();
+    await ingredientRow(page, line.name).click();
+    await page.getByLabel(line.name, { exact: true }).fill(line.qty);
+  }
+}
+
+/** Adds a recipe from the recipes list and returns to the list. */
+export async function addRecipe(page: Page, data: RecipeData): Promise<void> {
+  await page.getByRole('button', { name: '+ Додати' }).first().click();
+  await fillRecipe(page, data);
+  await page.getByRole('button', { name: 'Зберегти' }).click();
+  await expect(ingredientRow(page, data.name)).toBeVisible();
+}
+
+/** A pressable list row whose accessible name starts with `name`. */
 export function ingredientRow(page: Page, name: string): Locator {
   return page.getByRole('button', { name: new RegExp(`^${escapeRegExp(name)}`) });
 }

@@ -10,6 +10,7 @@ export default function MoreTab() {
     <Screen scroll>
       <Card flush>
         <ListItem title={t('more.ingredients')} onPress={() => router.push('/ingredients')} />
+        <ListItem title={t('more.recipes')} onPress={() => router.push('/recipes')} />
         {/* TODO: temporary, remove with the preview screen */}
         <ListItem title="Preview" onPress={() => router.push('/preview')} last />
       </Card>

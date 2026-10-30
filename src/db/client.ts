@@ -28,5 +28,8 @@ export async function openDatabase(): Promise<void> {
     await warmUp.closeAsync();
   }
   // enableChangeListener is required for Drizzle's useLiveQuery.
-  db = drizzle(openDatabaseSync(DATABASE_NAME, { enableChangeListener: true }), { schema });
+  const sqlite = openDatabaseSync(DATABASE_NAME, { enableChangeListener: true });
+  // SQLite leaves foreign keys unchecked unless asked, per connection.
+  sqlite.execSync('PRAGMA foreign_keys = ON;');
+  db = drizzle(sqlite, { schema });
 }

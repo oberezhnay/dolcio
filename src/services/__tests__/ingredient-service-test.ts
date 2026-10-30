@@ -7,11 +7,13 @@ import {
   archiveIngredient,
   createIngredient,
   getIngredient,
+  IngredientUnitInUseError,
   listIngredients,
   restoreIngredient,
   updateIngredient,
   type IngredientInput,
 } from '../ingredient-service';
+import { createRecipe } from '../recipe-service';
 
 jest.mock('@/db/client', () => ({ __esModule: true, db: undefined }));
 
@@ -113,5 +115,42 @@ describe('archive and restore', () => {
 
     await restoreIngredient(id);
     expect((await getIngredient(id))?.archivedAt).toBeNull();
+  });
+});
+
+describe('unit change of an ingredient used in a recipe', () => {
+  async function useInRecipe(ingredientId: string) {
+    await createRecipe({
+      name: 'Крем',
+      yieldQty: 500,
+      yieldUnit: 'g',
+      lines: [{ kind: 'ingredient', ingredientId, qty: 250 }],
+    });
+  }
+
+  test('is refused, because recipe quantities are in that unit', async () => {
+    const id = await createIngredient(butter);
+    await useInRecipe(id);
+
+    await expect(updateIngredient(id, { ...butter, unit: 'pcs' })).rejects.toBeInstanceOf(
+      IngredientUnitInUseError,
+    );
+  });
+
+  test('is allowed while the ingredient is not used', async () => {
+    const id = await createIngredient(butter);
+
+    await updateIngredient(id, { ...butter, unit: 'ml' });
+
+    expect((await getIngredient(id))?.unit).toBe('ml');
+  });
+
+  test('other edits of a used ingredient are allowed', async () => {
+    const id = await createIngredient(butter);
+    await useInRecipe(id);
+
+    await updateIngredient(id, { ...butter, packagePrice: 1500 });
+
+    expect((await getIngredient(id))?.packagePrice).toBe(1500);
   });
 });

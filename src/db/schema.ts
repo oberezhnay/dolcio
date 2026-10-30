@@ -1,4 +1,5 @@
-import { integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { sql } from 'drizzle-orm';
+import { check, index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 /** Single-row app settings (PLAN.md §5, Settings). */
 export const settings = sqliteTable('settings', {
@@ -28,3 +29,40 @@ export const ingredients = sqliteTable('ingredients', {
   /** set instead of deleting, so recipes and orders keep their references */
   archivedAt: integer('archived_at', { mode: 'timestamp_ms' }),
 });
+
+/** PLAN.md §5, Recipe. Yield is in grams or pieces; sub-recipe lines use the same unit. */
+export const recipes = sqliteTable('recipes', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  /** yield in base units: grams or pieces */
+  yieldQty: real('yield_qty').notNull(),
+  yieldUnit: text('yield_unit', { enum: ['g', 'pcs'] }).notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  archivedAt: integer('archived_at', { mode: 'timestamp_ms' }),
+});
+
+/** PLAN.md §5, RecipeLine: exactly one of ingredient_id / sub_recipe_id. */
+export const recipeLines = sqliteTable(
+  'recipe_lines',
+  {
+    id: text('id').primaryKey(),
+    recipeId: text('recipe_id')
+      .notNull()
+      .references(() => recipes.id, { onDelete: 'cascade' }),
+    /** order in the recipe form */
+    position: integer('position').notNull(),
+    ingredientId: text('ingredient_id').references(() => ingredients.id),
+    subRecipeId: text('sub_recipe_id').references(() => recipes.id),
+    /** ingredient base units, or the sub-recipe's yield unit */
+    qty: real('qty').notNull(),
+  },
+  (table) => [
+    index('recipe_lines_recipe_idx').on(table.recipeId),
+    index('recipe_lines_ingredient_idx').on(table.ingredientId),
+    index('recipe_lines_sub_recipe_idx').on(table.subRecipeId),
+    check(
+      'recipe_lines_one_ref',
+      sql`(${table.ingredientId} IS NULL) <> (${table.subRecipeId} IS NULL)`,
+    ),
+  ],
+);

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { Platform, StyleSheet, TextInput, View, type TextInputProps, type TextStyle } from 'react-native';
 
 import { fonts, useTheme } from '@/theme';
 
@@ -12,6 +12,8 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'editable
   help?: string;
   error?: string;
   disabled?: boolean;
+  /** keep the label for screen readers only, e.g. a quantity next to an ingredient name */
+  hideLabel?: boolean;
 }
 
 export function TextField({
@@ -20,6 +22,7 @@ export function TextField({
   help,
   error,
   disabled = false,
+  hideLabel = false,
   onFocus,
   onBlur,
   ...inputProps
@@ -33,9 +36,11 @@ export function TextField({
 
   return (
     <View style={[{ gap: spacing.xs }, disabled && styles.disabled]}>
-      <AppText variant="caption" color="textMuted" style={styles.label}>
-        {label}
-      </AppText>
+      {!hideLabel && (
+        <AppText variant="caption" color="textMuted" style={styles.label}>
+          {label}
+        </AppText>
+      )}
       <View
         style={[
           styles.box,
@@ -53,7 +58,7 @@ export function TextField({
           editable={!disabled}
           placeholderTextColor={colors.textMuted}
           selectionColor={colors.primary}
-          style={[styles.input, typography.body, { color: colors.text }]}
+          style={[styles.input, typography.body, { color: colors.text }, webNoFocusOutline]}
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);
@@ -83,6 +88,11 @@ export function TextField({
   );
 }
 
+// The box border shows focus. Chrome draws its own ring with `outline-style: auto`,
+// which ignores outline width; React Native's types do not list 'none'.
+const webNoFocusOutline =
+  Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : undefined;
+
 const styles = StyleSheet.create({
   label: {
     fontFamily: fonts.semiBold,
@@ -94,6 +104,8 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    // a web <input> has an intrinsic width; without this it pushes the unit out of a narrow field
+    minWidth: 0,
     paddingVertical: 12,
     fontVariant: ['tabular-nums'],
   },

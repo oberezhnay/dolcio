@@ -14,7 +14,9 @@ import * as schema from '@/db/schema';
  */
 export async function createTestDb() {
   const SQL = await initSqlJs();
-  const db = drizzle(new SQL.Database(), { schema });
+  const sqlite = new SQL.Database();
+  sqlite.run('PRAGMA foreign_keys = ON;'); // as in src/db/client.ts
+  const db = drizzle(sqlite, { schema });
   migrate(db, { migrationsFolder: 'drizzle' });
   return db;
 }
