@@ -48,7 +48,7 @@ export function Button({
           backgroundColor: background,
           borderColor: border,
           borderRadius: radius.md,
-          paddingHorizontal: variant === 'text' ? spacing.md : 20,
+          paddingHorizontal: variant === 'text' ? spacing.md : block ? spacing.lg : 20,
           alignSelf: block ? 'stretch' : 'auto',
         },
         disabled && styles.disabled,

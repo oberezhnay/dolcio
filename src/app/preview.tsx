@@ -29,7 +29,7 @@ const STATUSES: OrderStatus[] = ['pending', 'confirmed', 'in_progress', 'done', 
 
 export default function Preview() {
   const { t } = useTranslation();
-  const { settings } = useSettings();
+  const { settings, language } = useSettings();
   const { spacing } = useTheme();
   const format = useFormat();
   const [name, setName] = useState('Олександра Коваленко');
@@ -57,7 +57,7 @@ export default function Preview() {
           { value: 'en', label: 'EN' },
           { value: 'ro', label: 'RO' },
         ]}
-        value={settings.language ?? 'en'}
+        value={language}
         onChange={(language) => updateSettings({ language })}
       />
 

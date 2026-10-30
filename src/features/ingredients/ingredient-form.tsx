@@ -135,7 +135,8 @@ const styles = StyleSheet.create({
   cancel: {
     flex: 1,
   },
+  // 1:2 from the design truncates "Скасувати" / "Anulează" on a 390px screen
   save: {
-    flex: 2,
+    flex: 1.5,
   },
 });

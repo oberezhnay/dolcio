@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import migrations from '../../drizzle/migrations';
-import { db } from '@/db/client';
+import { db, openDatabase } from '@/db/client';
 import '@/i18n';
 import { SettingsProvider } from '@/providers/settings-provider';
 import { ensureSettings } from '@/services/settings-service';
@@ -22,12 +22,33 @@ import { fonts, useTheme } from '@/theme';
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const { success, error: migrationError } = useMigrations(db, migrations);
   const [fontsLoaded, fontError] = useFonts({
     Manrope_400Regular,
     Manrope_600SemiBold,
     Manrope_700Bold,
   });
+  const [dbOpen, setDbOpen] = useState(false);
+  const [openError, setOpenError] = useState<Error>();
+
+  useEffect(() => {
+    openDatabase().then(() => setDbOpen(true), setOpenError);
+  }, []);
+
+  // A font error is not fatal: text falls back to the system font.
+  const fontsReady = fontsLoaded || fontError !== null;
+
+  if (openError) {
+    return <DatabaseError message={openError.message} />;
+  }
+  if (!dbOpen || !fontsReady) {
+    return null; // splash screen stays visible
+  }
+  return <MigratedApp />;
+}
+
+/** Rendered only after openDatabase(), because useMigrations needs the db. */
+function MigratedApp() {
+  const { success, error: migrationError } = useMigrations(db, migrations);
   const [ready, setReady] = useState(false);
   const [setupError, setSetupError] = useState<Error>();
 
@@ -37,20 +58,11 @@ export default function RootLayout() {
     }
   }, [success]);
 
-  // A font error is not fatal: text falls back to the system font.
-  const loaded = ready && (fontsLoaded || fontError !== null);
   const error = migrationError ?? setupError;
-
-  useEffect(() => {
-    if (loaded || error) {
-      SplashScreen.hideAsync();
-    }
-  }, [loaded, error]);
-
   if (error) {
     return <DatabaseError message={error.message} />;
   }
-  if (!loaded) {
+  if (!ready) {
     return null;
   }
 
@@ -64,6 +76,10 @@ export default function RootLayout() {
 function ThemedStack() {
   const { scheme, colors } = useTheme();
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+
+  useEffect(() => {
+    SplashScreen.hideAsync();
+  }, []);
 
   return (
     <ThemeProvider
@@ -95,6 +111,10 @@ function ThemedStack() {
 
 function DatabaseError({ message }: { message: string }) {
   const { t } = useTranslation();
+
+  useEffect(() => {
+    SplashScreen.hideAsync();
+  }, []);
 
   return (
     <View style={styles.center}>

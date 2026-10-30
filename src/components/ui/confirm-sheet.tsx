@@ -35,7 +35,7 @@ export function ConfirmSheet({
   }
 
   return (
-    <Modal transparent animationType="slide" visible onRequestClose={onCancel}>
+    <Modal transparent animationType="fade" visible onRequestClose={onCancel}>
       <Pressable accessibilityLabel={cancelLabel} style={styles.backdrop} onPress={onCancel} />
       <View
         style={[
