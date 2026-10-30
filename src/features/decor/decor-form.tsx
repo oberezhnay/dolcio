@@ -145,7 +145,7 @@ export function DecorForm({ initialValues, data, currency, onSubmit, onCancel, c
             render={({ field }) => (
               <TextField
                 label={t('decor.manualCost')}
-                unit={currency}
+                unit={format.currencySymbol(currency)}
                 value={field.value}
                 onChangeText={field.onChange}
                 onBlur={field.onBlur}

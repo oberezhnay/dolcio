@@ -62,7 +62,7 @@
     "lint": "expo lint",
     "test": "jest",
     "test:watch": "jest --watch",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "expo customize tsconfig.json && tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "test:e2e": "playwright test"
   },

@@ -1,4 +1,4 @@
-import { formatDate, formatMoney, formatMonth } from '../format';
+import { currencySymbol, formatDate, formatMoney, formatMonth } from '../format';
 
 // Intl separates groups and currency with (narrow) no-break spaces.
 function plain(text: string) {
@@ -34,5 +34,24 @@ describe('formatMonth', () => {
     expect(formatMonth(new Date(2026, 10, 1), 'uk')).toBe('листопад 2026');
     expect(formatMonth(new Date(2026, 10, 1), 'ro')).toBe('noiembrie 2026');
     expect(formatMonth(new Date(2026, 10, 1), 'en')).toBe('November 2026');
+  });
+});
+
+describe('currencySymbol', () => {
+  test('is the same label formatMoney puts next to amounts', () => {
+    for (const [currency, language] of [
+      ['RON', 'ro'],
+      ['RON', 'uk'],
+      ['UAH', 'uk'],
+      ['UAH', 'en'],
+    ] as const) {
+      const symbol = currencySymbol(currency, language);
+      expect(symbol.length).toBeGreaterThan(0);
+      expect(plain(formatMoney(100, currency, language))).toContain(symbol);
+    }
+  });
+
+  test('RON is shown as RON', () => {
+    expect(currencySymbol('RON', 'ro')).toBe('RON');
   });
 });

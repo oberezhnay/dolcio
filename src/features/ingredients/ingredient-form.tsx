@@ -7,6 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppText, Button, Card, Screen, SegmentedControl, TextField } from '@/components/ui';
 import type { Currency } from '@/i18n/format';
 import type { Translation } from '@/i18n/locales/en';
+import { useFormat } from '@/i18n/use-format';
 import { IngredientUnitInUseError, type IngredientInput } from '@/services/ingredient-service';
 import { useTheme } from '@/theme';
 
@@ -37,6 +38,7 @@ export function IngredientForm({
 }: IngredientFormProps) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
+  const format = useFormat();
   const {
     control,
     handleSubmit,
@@ -128,7 +130,7 @@ export function IngredientForm({
           render={({ field }) => (
             <TextField
               label={t('ingredients.price')}
-              unit={currency}
+              unit={format.currencySymbol(currency)}
               value={field.value}
               onChangeText={field.onChange}
               onBlur={field.onBlur}

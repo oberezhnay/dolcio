@@ -27,3 +27,15 @@ export function formatDate(date: Date, language: Language): string {
 export function formatMonth(date: Date, language: Language): string {
   return format(date, 'LLLL yyyy', { locale: DATE_LOCALES[language] });
 }
+
+/**
+ * The currency label exactly as formatMoney writes it ("RON", "₴" or "грн" — the
+ * last two differ between JS engines), for the unit next to a money field.
+ */
+export function currencySymbol(currency: Currency, language: Language): string {
+  return (
+    new Intl.NumberFormat(language, { style: 'currency', currency })
+      .formatToParts(0)
+      .find((part) => part.type === 'currency')?.value ?? currency
+  );
+}

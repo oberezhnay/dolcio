@@ -91,6 +91,14 @@ export async function addIngredient(page: Page, data: IngredientData): Promise<v
   await expect(ingredientRow(page, data.name)).toBeVisible();
 }
 
+/** Opens Більше → Налаштування. */
+export async function openSettings(page: Page): Promise<void> {
+  await toTabs(page);
+  await page.getByRole('tab', { name: 'Більше' }).click();
+  await text(page, 'Налаштування').click();
+  await expect(page.getByRole('radio').first()).toBeVisible();
+}
+
 /** Opens Більше → Декор. */
 export async function openDecor(page: Page): Promise<void> {
   await toTabs(page);

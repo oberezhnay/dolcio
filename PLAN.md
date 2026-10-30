@@ -106,7 +106,9 @@ The first release runs for one account, with local data only. No sync, but with 
 
 **OrderDecor**: id, order_id, decor_id **or** manual_name, qty, unit_cost (per piece)
 
-**OverheadMonth**: month, total_amount, distribution (`by_weight` | `by_price` | `percent` | `fixed_per_order`), percent (if `percent`), fixed_amount (if `fixed_per_order`), closed_at
+**OverheadMonth**: month (`YYYY-MM`), distribution (`by_weight` | `by_price` | `percent` | `fixed_per_order`), percent_bp (if `percent`; basis points, 12.5 % = 1250), fixed_amount (if `fixed_per_order`), closed_at, updated_at
+
+**OverheadLine**: id, month, position, name, amount (minor units). The month's total is the sum of its lines. A month that was never saved is shown as a draft filled in from the latest earlier saved month. A closed month is read-only until reopened.
 
 **Settings** (single row): language (`uk` | `en` | `ro` | null for device language), currency (`RON` | `UAH`, default `RON`), theme (`system` | `light` | `dark`, default `system`), default_distribution
 

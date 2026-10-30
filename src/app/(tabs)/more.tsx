@@ -11,9 +11,11 @@ export default function MoreTab() {
       <Card flush>
         <ListItem title={t('more.ingredients')} onPress={() => router.push('/ingredients')} />
         <ListItem title={t('more.recipes')} onPress={() => router.push('/recipes')} />
-        <ListItem title={t('more.decor')} onPress={() => router.push('/decor')} />
-        {/* TODO: temporary, remove with the preview screen */}
-        <ListItem title="Preview" onPress={() => router.push('/preview')} last />
+        <ListItem title={t('more.decor')} onPress={() => router.push('/decor')} last />
+      </Card>
+      <Card flush>
+        <ListItem title={t('more.overhead')} onPress={() => router.push('/overhead')} />
+        <ListItem title={t('more.settings')} onPress={() => router.push('/settings')} last />
       </Card>
     </Screen>
   );

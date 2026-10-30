@@ -117,3 +117,48 @@ export const decorItems = sqliteTable(
     ),
   ],
 );
+
+/** PLAN.md §5, OverheadMonth. Total = sum of its lines (used by by_weight / by_price). */
+export const overheadMonths = sqliteTable(
+  'overhead_months',
+  {
+    /** "YYYY-MM" */
+    month: text('month').primaryKey(),
+    distribution: text('distribution', {
+      enum: ['by_weight', 'by_price', 'percent', 'fixed_per_order'],
+    }).notNull(),
+    /** percent of direct cost in basis points (12.5 % = 1250), for `percent` */
+    percentBp: integer('percent_bp'),
+    /** minor units per order, for `fixed_per_order` */
+    fixedAmount: integer('fixed_amount'),
+    /** once set, overhead shares of the month's orders are frozen */
+    closedAt: integer('closed_at', { mode: 'timestamp_ms' }),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (table) => [
+    check(
+      'overhead_months_mode_fields',
+      sql`(${table.distribution} <> 'percent' OR ${table.percentBp} >= 0)
+        AND (${table.distribution} <> 'fixed_per_order' OR ${table.fixedAmount} >= 0)`,
+    ),
+  ],
+);
+
+/** One overhead cost of a month: electricity, gas, fuel, internet, ... */
+export const overheadLines = sqliteTable(
+  'overhead_lines',
+  {
+    id: text('id').primaryKey(),
+    month: text('month')
+      .notNull()
+      .references(() => overheadMonths.month, { onDelete: 'cascade' }),
+    position: integer('position').notNull(),
+    name: text('name').notNull(),
+    /** minor units */
+    amount: integer('amount').notNull(),
+  },
+  (table) => [
+    index('overhead_lines_month_idx').on(table.month),
+    check('overhead_lines_amount', sql`${table.amount} >= 0`),
+  ],
+);

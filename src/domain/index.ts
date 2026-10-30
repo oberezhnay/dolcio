@@ -8,3 +8,4 @@ export * from './units';
 export * from './recipe-graph';
 export * from './assortment';
 export * from './decor';
+export * from './month';

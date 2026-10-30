@@ -8,7 +8,7 @@ Mobile app for a home confectioner: order calendar, cost and profit per cake, sh
 npm install
 npm start              # Expo dev server
 npm test               # Jest
-npm run typecheck      # tsc --noEmit
+npm run typecheck      # regenerates Expo Router route types, then tsc --noEmit
 npm run lint           # ESLint
 npm run db:generate    # generate a Drizzle migration after changing src/db/schema.ts
 npm run test:e2e       # Playwright end-to-end tests of the web build (run after every step)
@@ -54,3 +54,11 @@ expo-sqlite is a native module, so on a device the app runs in a development bui
 - `drizzle/` — generated SQL migrations (do not edit by hand).
 - `e2e/` — Playwright end-to-end tests and shared helpers (`fixtures.ts`).
 - `__tests__` folders next to the code — tests. Service tests run on an in-memory SQLite with the real migrations (`src/test/test-db.ts`).
+
+### Typed routes
+
+Expo Router writes route types to `.expo/types/router.d.ts` (git-ignored). On Windows the
+dev server's file watcher sometimes adds bogus routes for files outside `src/app`
+(e.g. `/../domain/decor`) and drops real ones, which breaks `tsc`. `npm run typecheck`
+therefore regenerates the file from scratch (`expo customize tsconfig.json`, which leaves
+`tsconfig.json` unchanged) before running `tsc`.

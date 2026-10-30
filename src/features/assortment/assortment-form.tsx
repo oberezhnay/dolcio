@@ -181,7 +181,7 @@ export function AssortmentForm({
           render={({ field }) => (
             <TextField
               label={saleUnit === 'kg' ? t('assortment.pricePerKg') : t('assortment.pricePerPiece')}
-              unit={currency}
+              unit={format.currencySymbol(currency)}
               value={field.value}
               onChangeText={field.onChange}
               onBlur={field.onBlur}
