@@ -7,7 +7,7 @@ describe('<TextField />', () => {
     const onChangeText = jest.fn();
     await render(<TextField label="Клієнт" value="" onChangeText={onChangeText} />);
 
-    fireEvent.changeText(screen.getByLabelText('Клієнт'), 'Олександра');
+    await fireEvent.changeText(screen.getByLabelText('Клієнт'), 'Олександра');
 
     expect(onChangeText).toHaveBeenCalledWith('Олександра');
   });

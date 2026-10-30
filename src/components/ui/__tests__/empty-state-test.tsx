@@ -10,7 +10,7 @@ describe('<EmptyState />', () => {
     );
 
     expect(screen.getByText('Ще немає інгредієнтів')).toBeOnTheScreen();
-    fireEvent.press(screen.getByRole('button', { name: 'Додати' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Додати' }));
     expect(onAction).toHaveBeenCalled();
   });
 });

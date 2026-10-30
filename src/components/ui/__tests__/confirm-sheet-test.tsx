@@ -22,7 +22,7 @@ describe('<ConfirmSheet />', () => {
     const onConfirm = jest.fn();
     await renderSheet({ onConfirm });
 
-    fireEvent.press(screen.getByRole('button', { name: 'Архівувати' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Архівувати' }));
 
     expect(onConfirm).toHaveBeenCalled();
   });
@@ -31,7 +31,7 @@ describe('<ConfirmSheet />', () => {
     const onCancel = jest.fn();
     await renderSheet({ onCancel });
 
-    fireEvent.press(screen.getByRole('button', { name: 'Скасувати' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Скасувати' }));
 
     expect(onCancel).toHaveBeenCalled();
   });

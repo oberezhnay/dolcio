@@ -15,7 +15,7 @@ describe('<ListItem />', () => {
     const onPress = jest.fn();
     await render(<ListItem title="Борошно" onPress={onPress} />);
 
-    fireEvent.press(screen.getByRole('button', { name: /Борошно/ }));
+    await fireEvent.press(screen.getByRole('button', { name: /Борошно/ }));
 
     expect(onPress).toHaveBeenCalled();
   });

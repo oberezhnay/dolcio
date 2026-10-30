@@ -1,11 +1,14 @@
 import { render, screen } from '@testing-library/react-native';
 
-import Index from '@/app/index';
+import CalendarTab from '@/app/(tabs)/index';
+import i18n from '@/i18n';
 
-describe('<Index />', () => {
-  test('renders the app name', async () => {
-    await render(<Index />);
+beforeAll(() => i18n.changeLanguage('en'));
 
-    expect(screen.getByText('Dolcio')).toBeTruthy();
+describe('<CalendarTab />', () => {
+  test('shows the placeholder until the calendar is built', async () => {
+    await render(<CalendarTab />);
+
+    expect(screen.getByText('Coming soon')).toBeOnTheScreen();
   });
 });

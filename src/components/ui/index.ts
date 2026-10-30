@@ -9,3 +9,5 @@ export * from './segmented-control';
 export * from './status-badge';
 export * from './switch-row';
 export * from './text-field';
+export * from './tab-bar';
+export * from './tab-icon';

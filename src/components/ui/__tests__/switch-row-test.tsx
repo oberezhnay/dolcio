@@ -10,7 +10,7 @@ describe('<SwitchRow />', () => {
     const control = screen.getByRole('switch', { name: 'Оплачено повністю' });
     expect(control).not.toBeChecked();
 
-    fireEvent(control, 'valueChange', true);
+    await fireEvent(control, 'valueChange', true);
     expect(onChange).toHaveBeenCalledWith(true);
   });
 });

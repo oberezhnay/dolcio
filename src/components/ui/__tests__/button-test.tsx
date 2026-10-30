@@ -7,7 +7,7 @@ describe('<Button />', () => {
     const onPress = jest.fn();
     await render(<Button label="Зберегти" onPress={onPress} />);
 
-    fireEvent.press(screen.getByRole('button', { name: 'Зберегти' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Зберегти' }));
 
     expect(onPress).toHaveBeenCalledTimes(1);
   });
@@ -16,7 +16,7 @@ describe('<Button />', () => {
     const onPress = jest.fn();
     await render(<Button label="Зберегти" onPress={onPress} disabled />);
 
-    fireEvent.press(screen.getByRole('button', { name: 'Зберегти' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Зберегти' }));
 
     expect(onPress).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Зберегти' })).toBeDisabled();
@@ -26,7 +26,7 @@ describe('<Button />', () => {
     const onPress = jest.fn();
     await render(<Button label="Зберегти" onPress={onPress} loading />);
 
-    fireEvent.press(screen.getByRole('button', { name: 'Зберегти' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Зберегти' }));
 
     expect(onPress).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Зберегти' })).toBeBusy();

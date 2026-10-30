@@ -19,7 +19,7 @@ describe('<SegmentedControl />', () => {
     const onChange = jest.fn();
     await render(<SegmentedControl options={options} value="dark" onChange={onChange} />);
 
-    fireEvent.press(screen.getByRole('tab', { name: 'Світла' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Світла' }));
 
     expect(onChange).toHaveBeenCalledWith('light');
   });
