@@ -2,7 +2,7 @@ import { asc, eq, isNotNull, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { db } from '@/db/client';
-import { ingredients, recipeLines } from '@/db/schema';
+import { ingredients, orderLineIngredients, recipeLines } from '@/db/schema';
 import { newId } from '@/lib/id';
 
 export type Ingredient = typeof ingredients.$inferSelect;
@@ -57,14 +57,20 @@ export async function listIngredients(options: { archived: boolean }): Promise<I
 /** Recipe quantities are stored in the ingredient's unit, so it cannot change once used. */
 export class IngredientUnitInUseError extends Error {}
 
-/** True when any recipe line uses the ingredient. */
+/** True when a recipe line or an order's recipe copy uses the ingredient. */
 export async function isIngredientUsed(id: string): Promise<boolean> {
-  const rows = await db
+  const inRecipes = await db
     .select({ id: recipeLines.id })
     .from(recipeLines)
     .where(eq(recipeLines.ingredientId, id))
     .limit(1);
-  return rows.length > 0;
+  if (inRecipes.length > 0) return true;
+  const inOrders = await db
+    .select({ id: orderLineIngredients.id })
+    .from(orderLineIngredients)
+    .where(eq(orderLineIngredients.ingredientId, id))
+    .limit(1);
+  return inOrders.length > 0;
 }
 
 /**

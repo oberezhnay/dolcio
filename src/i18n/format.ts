@@ -39,3 +39,13 @@ export function currencySymbol(currency: Currency, language: Language): string {
       .find((part) => part.type === 'currency')?.value ?? currency
   );
 }
+
+/** Two-letter weekday for calendar headers: "пн", "lu", "Mo". */
+export function formatWeekdayShort(date: Date, language: Language): string {
+  return format(date, 'EEEEEE', { locale: DATE_LOCALES[language] });
+}
+
+/** "8 листопада, 14:00" — a due date with time, without the year. */
+export function formatDayTime(date: Date, language: Language): string {
+  return format(date, 'd MMMM, HH:mm', { locale: DATE_LOCALES[language] });
+}

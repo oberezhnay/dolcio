@@ -35,6 +35,8 @@ The first release runs for one account, with local data only. No sync, but with 
   - `direct` (ingredients + decor + packaging) is calculated from current prices when the order is created and recalculated when the order is edited, while the order is not `done` or `cancelled`. After that it is frozen, so later price changes do not alter historical profit.
   - `overhead_share` is recalculated for all orders of the month until the month is closed (`OverheadMonth.closed_at`), then frozen. This is required because with `by_weight` and `by_price` each share depends on all other orders of the month.
   - `cancelled` orders are excluded from the overhead split.
+  - A month without saved overhead gives its orders 0; an order added to an already closed month keeps 0 until the month is reopened.
+  - Ingredients used in an order's recipe copy keep their unit, like ingredients used in recipes.
 - **Payment:** separate from production status. The confectioner enters the prepayment amount manually; the app only records it. Remaining balance = `price − prepayment`. A `paid` flag marks that the order is fully paid.
 - **Backup:** export of the whole database to a file (via the system share sheet) and import from it. Part of the MVP.
 - **Styling:** StyleSheet with design tokens from `src/theme`. No Sass, BEM or NativeWind.
@@ -98,13 +100,13 @@ The first release runs for one account, with local data only. No sync, but with 
 
 **DecorItem**: id, name, kind (`recipe` | `manual`), recipe_id + recipe_qty (if `recipe`: how much of the recipe, in its yield unit, makes one piece), manual_cost (if `manual`: minor units per piece), created_at, archived_at. A CHECK constraint keeps the fields consistent with the kind.
 
-**Order**: id, client_name, client_contact, due_at, status, source (`manual` | `telegram`), price, prepayment, paid (bool), packaging_cost, notes, cost_snapshot { direct, overhead_share, calculated_at, direct_frozen, overhead_frozen }
+**Order**: id, client_name, client_contact, due_at, status, source (`manual` | `telegram`), price, prepayment, paid, packaging_cost, notes, direct_cost, direct_frozen, overhead_share, cost_calculated_at, created_at, updated_at. A manual order starts `confirmed`. Its price is suggested as the sum of line prices, decor and packaging until typed by hand.
 
-**OrderLine**: id, order_id, item_id (template it came from), weight (or qty)
+**OrderLine**: id, order_id, position, assortment_item_id, name, sale_unit, unit_weight (name and sale unit copied when saved), amount (kg or pieces), price (default price × amount, editable)
 
-**OrderLineIngredient**: id, order_line_id, ingredient_id, qty (scaled, editable copy)
+**OrderLineIngredient**: id, order_line_id, position, ingredient_id, qty (the line's own copy of the recipe, scaled and editable; a new amount scales the copy, "reset to recipe" rebuilds it)
 
-**OrderDecor**: id, order_id, decor_id **or** manual_name, qty, unit_cost (per piece)
+**OrderDecor**: id, order_id, position, decor_id **or** a name typed by hand, qty, unit_cost (copied from the decor item when added, editable)
 
 **OverheadMonth**: month (`YYYY-MM`), distribution (`by_weight` | `by_price` | `percent` | `fixed_per_order`), percent_bp (if `percent`; basis points, 12.5 % = 1250), fixed_amount (if `fixed_per_order`), closed_at, updated_at
 

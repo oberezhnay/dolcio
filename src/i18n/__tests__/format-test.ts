@@ -1,4 +1,4 @@
-import { currencySymbol, formatDate, formatMoney, formatMonth } from '../format';
+import { currencySymbol, formatDate, formatMoney, formatMonth, formatWeekdayShort } from '../format';
 
 // Intl separates groups and currency with (narrow) no-break spaces.
 function plain(text: string) {
@@ -53,5 +53,14 @@ describe('currencySymbol', () => {
 
   test('RON is shown as RON', () => {
     expect(currencySymbol('RON', 'ro')).toBe('RON');
+  });
+});
+
+describe('formatWeekdayShort', () => {
+  test('two-letter weekday names in the language', () => {
+    const monday = new Date(2026, 10, 2);
+    expect(formatWeekdayShort(monday, 'uk')).toBe('пн');
+    expect(formatWeekdayShort(monday, 'ro')).toBe('lu');
+    expect(formatWeekdayShort(monday, 'en')).toBe('Mo');
   });
 });

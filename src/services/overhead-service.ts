@@ -1,10 +1,11 @@
-import { and, asc, desc, eq, isNotNull, lt } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, lt } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { db } from '@/db/client';
-import { overheadLines, overheadMonths, settings } from '@/db/schema';
-import { isMonthKey, type MonthKey } from '@/domain/month';
-import type { OverheadConfig } from '@/domain/types';
+import { orderLines, orders, overheadLines, overheadMonths, settings } from '@/db/schema';
+import { isMonthKey, monthStart, shiftMonth, type MonthKey } from '@/domain/month';
+import { monthOverheadShares, orderWeight } from '@/domain/overhead';
+import type { LineMeasure, OverheadConfig } from '@/domain/types';
 import { newId } from '@/lib/id';
 import { SETTINGS_ID } from '@/providers/settings-context';
 
@@ -130,9 +131,12 @@ export async function saveOverheadMonth(
       tx.insert(overheadLines).values({ id: newId(), month, position, ...line }).run();
     });
   });
+  await recomputeMonthOverhead(month);
 }
 
 export async function closeOverheadMonth(month: MonthKey, now = new Date()): Promise<void> {
+  // shares are frozen as they are now
+  await recomputeMonthOverhead(month);
   const result = await db
     .update(overheadMonths)
     .set({ closedAt: now })
@@ -148,6 +152,51 @@ export async function reopenOverheadMonth(month: MonthKey): Promise<void> {
     .update(overheadMonths)
     .set({ closedAt: null })
     .where(and(eq(overheadMonths.month, month), isNotNull(overheadMonths.closedAt)));
+  await recomputeMonthOverhead(month);
+}
+
+/**
+ * Recalculates the overhead share of every order due in the month (PLAN.md §2,
+ * Cost snapshot). A closed month keeps its shares; a month without saved overhead
+ * gives every order 0.
+ */
+export async function recomputeMonthOverhead(month: MonthKey): Promise<void> {
+  const saved = await readMonth(month);
+  if (saved?.closedAt) return;
+
+  const monthOrders = await db
+    .select({ id: orders.id, status: orders.status, price: orders.price, directCost: orders.directCost })
+    .from(orders)
+    .where(and(gte(orders.dueAt, monthStart(month)), lt(orders.dueAt, monthStart(shiftMonth(month, 1)))));
+  if (monthOrders.length === 0) return;
+
+  let shares: Map<string, number>;
+  if (!saved) {
+    shares = new Map(monthOrders.map((o) => [o.id, 0]));
+  } else {
+    const lines = await db
+      .select()
+      .from(orderLines)
+      .where(inArray(orderLines.orderId, monthOrders.map((o) => o.id)));
+    const measures = new Map<string, LineMeasure[]>();
+    for (const line of lines) {
+      const measure: LineMeasure =
+        line.saleUnit === 'kg'
+          ? { kind: 'weight', grams: line.amount * 1000 }
+          : { kind: 'pieces', count: line.amount, unitWeight: line.unitWeight ?? 0 };
+      measures.set(line.orderId, [...(measures.get(line.orderId) ?? []), measure]);
+    }
+    shares = monthOverheadShares(
+      overheadConfig(saved),
+      monthOrders.map((o) => ({ ...o, weight: orderWeight(measures.get(o.id) ?? []) })),
+    );
+  }
+
+  db.transaction((tx) => {
+    for (const [id, share] of shares) {
+      tx.update(orders).set({ overheadShare: share }).where(eq(orders.id, id)).run();
+    }
+  });
 }
 
 /** The month's settings in the form the overhead calculation takes. */

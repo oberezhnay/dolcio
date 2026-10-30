@@ -55,7 +55,7 @@ export default function OverheadScreen() {
           styles.nav,
           { backgroundColor: colors.surface, borderBottomColor: colors.border, paddingHorizontal: spacing.sm },
         ]}>
-        <IconButton icon="‹" label={t('overhead.prevMonth')} onPress={() => goTo(-1)} color="text" />
+        <IconButton icon="‹" label={t('common.prevMonth')} onPress={() => goTo(-1)} color="text" />
         <View style={styles.title}>
           <AppText variant="title">{format.month(monthStart(month))}</AppText>
           {data && (
@@ -64,7 +64,7 @@ export default function OverheadScreen() {
             </AppText>
           )}
         </View>
-        <IconButton icon="›" label={t('overhead.nextMonth')} onPress={() => goTo(1)} color="text" />
+        <IconButton icon="›" label={t('common.nextMonth')} onPress={() => goTo(1)} color="text" />
       </View>
       {data && (
         <OverheadEditor

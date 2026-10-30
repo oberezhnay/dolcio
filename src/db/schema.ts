@@ -162,3 +162,110 @@ export const overheadLines = sqliteTable(
     check('overhead_lines_amount', sql`${table.amount} >= 0`),
   ],
 );
+
+/** PLAN.md §5, Order. Amounts are minor units. */
+export const orders = sqliteTable(
+  'orders',
+  {
+    id: text('id').primaryKey(),
+    clientName: text('client_name').notNull(),
+    clientContact: text('client_contact').notNull().default(''),
+    dueAt: integer('due_at', { mode: 'timestamp_ms' }).notNull(),
+    status: text('status', {
+      enum: ['pending', 'confirmed', 'in_progress', 'done', 'cancelled'],
+    }).notNull(),
+    source: text('source', { enum: ['manual', 'telegram'] }).notNull().default('manual'),
+    /** what the client pays */
+    price: integer('price').notNull(),
+    prepayment: integer('prepayment').notNull().default(0),
+    /** fully paid */
+    paid: integer('paid', { mode: 'boolean' }).notNull().default(false),
+    packagingCost: integer('packaging_cost').notNull().default(0),
+    notes: text('notes').notNull().default(''),
+    /** cost snapshot: ingredients (order's own copy) + decor + packaging */
+    directCost: integer('direct_cost').notNull().default(0),
+    /** set when the order is done: later price changes no longer touch it */
+    directFrozen: integer('direct_frozen', { mode: 'boolean' }).notNull().default(false),
+    /** recalculated for the whole month until the overhead month is closed */
+    overheadShare: integer('overhead_share').notNull().default(0),
+    costCalculatedAt: integer('cost_calculated_at', { mode: 'timestamp_ms' }).notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (table) => [
+    index('orders_due_idx').on(table.dueAt),
+    check(
+      'orders_amounts',
+      sql`${table.price} >= 0 AND ${table.prepayment} >= 0 AND ${table.packagingCost} >= 0`,
+    ),
+  ],
+);
+
+/** One product in an order; name and sale unit are copied so history stays as sold. */
+export const orderLines = sqliteTable(
+  'order_lines',
+  {
+    id: text('id').primaryKey(),
+    orderId: text('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull(),
+    assortmentItemId: text('assortment_item_id')
+      .notNull()
+      .references(() => assortmentItems.id),
+    name: text('name').notNull(),
+    saleUnit: text('sale_unit', { enum: ['kg', 'pcs'] }).notNull(),
+    /** grams per piece, for pieces */
+    unitWeight: real('unit_weight'),
+    /** kg or pieces */
+    amount: real('amount').notNull(),
+    /** line price, minor units */
+    price: integer('price').notNull(),
+  },
+  (table) => [
+    index('order_lines_order_idx').on(table.orderId),
+    check('order_lines_amount', sql`${table.amount} > 0 AND ${table.price} >= 0`),
+  ],
+);
+
+/** The order line's own, editable copy of its recipe, flattened to ingredients. */
+export const orderLineIngredients = sqliteTable(
+  'order_line_ingredients',
+  {
+    id: text('id').primaryKey(),
+    orderLineId: text('order_line_id')
+      .notNull()
+      .references(() => orderLines.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull(),
+    ingredientId: text('ingredient_id')
+      .notNull()
+      .references(() => ingredients.id),
+    /** base units */
+    qty: real('qty').notNull(),
+  },
+  (table) => [
+    index('order_line_ingredients_line_idx').on(table.orderLineId),
+    check('order_line_ingredients_qty', sql`${table.qty} >= 0`),
+  ],
+);
+
+/** Decor on an order: from the decor list or typed by hand; cost is copied when added. */
+export const orderDecor = sqliteTable(
+  'order_decor',
+  {
+    id: text('id').primaryKey(),
+    orderId: text('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull(),
+    decorId: text('decor_id').references(() => decorItems.id),
+    name: text('name').notNull(),
+    qty: real('qty').notNull(),
+    /** minor units per piece */
+    unitCost: integer('unit_cost').notNull(),
+  },
+  (table) => [
+    index('order_decor_order_idx').on(table.orderId),
+    check('order_decor_values', sql`${table.qty} > 0 AND ${table.unitCost} >= 0`),
+  ],
+);

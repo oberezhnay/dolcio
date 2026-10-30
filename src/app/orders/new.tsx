@@ -1,0 +1,33 @@
+import { router, Stack } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+
+import { toOrderFormValues } from '@/features/orders/form-values';
+import { OrderForm } from '@/features/orders/order-form';
+import { useOrderData } from '@/features/orders/use-order-data';
+import { useSettings } from '@/providers/settings-context';
+import { createOrder } from '@/services/order-service';
+
+export default function NewOrderScreen() {
+  const { t } = useTranslation();
+  const { settings, language } = useSettings();
+  const data = useOrderData();
+
+  return (
+    <>
+      <Stack.Screen options={{ title: t('orders.new') }} />
+      {data.loaded && (
+        <OrderForm
+          initialValues={toOrderFormValues(undefined, language)}
+          data={data}
+          currency={settings.currency}
+          overheadShare={null}
+          onSubmit={async (input) => {
+            const id = await createOrder(input);
+            router.replace({ pathname: '/orders/[id]', params: { id } });
+          }}
+          onCancel={() => router.back()}
+        />
+      )}
+    </>
+  );
+}

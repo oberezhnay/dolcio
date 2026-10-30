@@ -40,9 +40,12 @@ export const test = base.extend<Fixtures>({
 
 export { expect };
 
-/** Exact text match, first occurrence. */
+/**
+ * Exact text match, first visible occurrence. Screens lower in the navigation
+ * stack stay in the DOM, hidden, so a plain first() can pick one of them.
+ */
 export function text(page: Page, value: string): Locator {
-  return page.getByText(value, { exact: true }).first();
+  return page.getByText(value, { exact: true }).filter({ visible: true }).first();
 }
 
 /** True when a single-line label is cut off with an ellipsis. */
