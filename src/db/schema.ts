@@ -66,3 +66,29 @@ export const recipeLines = sqliteTable(
     ),
   ],
 );
+
+/** PLAN.md §5, AssortmentItem. Price is per kg or per piece, depending on sale_unit. */
+export const assortmentItems = sqliteTable(
+  'assortment_items',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    recipeId: text('recipe_id')
+      .notNull()
+      .references(() => recipes.id),
+    saleUnit: text('sale_unit', { enum: ['kg', 'pcs'] }).notNull(),
+    /** grams per piece; required when sold by pieces (scaling and by_weight overhead) */
+    unitWeight: real('unit_weight'),
+    /** minor units per kg or per piece */
+    defaultPrice: integer('default_price').notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    archivedAt: integer('archived_at', { mode: 'timestamp_ms' }),
+  },
+  (table) => [
+    index('assortment_items_recipe_idx').on(table.recipeId),
+    check(
+      'assortment_items_piece_weight',
+      sql`${table.saleUnit} <> 'pcs' OR ${table.unitWeight} > 0`,
+    ),
+  ],
+);

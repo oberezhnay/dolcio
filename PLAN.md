@@ -25,7 +25,7 @@ The first release runs for one account, with local data only. No sync, but with 
 - **Rounding:** intermediate calculations are not rounded. Only the final amounts (direct cost, overhead share, total cost, profit) are rounded to the minor unit (half-up).
 - **Ingredient prices:** stored as a package price: `package_size` (in base units) + `package_price` (minor units), e.g. 500 g for 8900. Price per base unit is derived at calculation time. This avoids fractional kopiyky per gram and matches how prices appear on receipts.
 - **Units:** a limited set (g, ml, pcs). Converted to base units on save.
-- **Recipes:** a separate `Recipe` entity with a yield (weight or portions) and lines that reference ingredients or other recipes (sub-recipes: sponge, cream, filling). Assortment items and recipe-type decor both point to a recipe. A recipe may not contain itself, directly or through other recipes (checked on save; the picker does not offer such recipes). Once an ingredient is used in a recipe its unit is locked, because recipe quantities are stored in that unit.
+- **Recipes:** a separate `Recipe` entity with a yield (weight or portions) and lines that reference ingredients or other recipes (sub-recipes: sponge, cream, filling). Assortment items and recipe-type decor both point to a recipe. A recipe may not contain itself, directly or through other recipes (checked on save; the picker does not offer such recipes). Once an ingredient is used in a recipe its unit is locked, because recipe quantities are stored in that unit. Likewise, a recipe's yield unit (g / pcs) is locked once another recipe uses it as a semi-finished component or an assortment item sells it.
 - **Cakes are unique:** an assortment recipe is a template. When an order line is created, the recipe is scaled to the order weight and copied into the order line (flattened to ingredients). The confectioner can then edit that copy. Edits never change the template.
 - **Orders have lines:** one order can contain several items (cake + cupcakes).
 - **Overhead:** monthly overhead (electricity, gas, fuel for shopping, internet, phone, kitchen share, equipment depreciation) is split across the month's orders in proportion to order weight (`by_weight`) or order price (`by_price`), chosen in settings. Can be switched to a percentage of direct cost or a fixed amount per order. When splitting, the rounded shares must add up exactly to the monthly total (largest remainder method).
@@ -94,7 +94,7 @@ The first release runs for one account, with local data only. No sync, but with 
 
 **RecipeLine**: id, recipe_id, position, ingredient_id **or** sub_recipe_id (exactly one, enforced by a CHECK constraint), qty (ingredient base units; for a sub-recipe, in its yield unit)
 
-**AssortmentItem**: id, name, recipe_id, default_price, unit_weight (for items sold by pieces or portions, so `by_weight` overhead can count them), archived_at
+**AssortmentItem**: id, name, recipe_id, sale_unit (`kg` | `pcs`), unit_weight (grams per piece; required for `pcs`, used for scaling gram recipes and for `by_weight` overhead), default_price (minor units per kg or per piece), created_at, archived_at. Selling by kg needs a recipe that yields grams.
 
 **DecorItem**: id, name, type (`recipe` | `manual`), recipe_id (if `recipe`), manual_cost (if `manual`), archived_at
 

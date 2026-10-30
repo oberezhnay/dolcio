@@ -2,7 +2,7 @@ import { asc, eq, isNotNull, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { db } from '@/db/client';
-import { recipeLines, recipes } from '@/db/schema';
+import { assortmentItems, recipeLines, recipes } from '@/db/schema';
 import { usesRecipe } from '@/domain/recipe-graph';
 import type { Id, Recipe as DomainRecipe, RecipeLine } from '@/domain/types';
 import { newId } from '@/lib/id';
@@ -28,6 +28,9 @@ export type RecipeInput = z.infer<typeof recipeInputSchema>;
 
 /** The recipe would contain itself, directly or through other recipes. */
 export class RecipeCycleError extends Error {}
+
+/** Lines and assortment items rely on the yield unit, so it cannot change once used. */
+export class RecipeYieldUnitInUseError extends Error {}
 
 export function toRecipeLine(row: RecipeLineRow): RecipeLine {
   return row.ingredientId !== null
@@ -69,6 +72,9 @@ export async function updateRecipe(id: Id, input: RecipeInput): Promise<void> {
   if (!current) {
     throw new Error(`Unknown recipe: ${id}`);
   }
+  if (values.yieldUnit !== current.yieldUnit && (await isRecipeUsed(id))) {
+    throw new RecipeYieldUnitInUseError(`Recipe ${id} is used elsewhere`);
+  }
 
   const graph = await loadRecipeGraph();
   graph.set(id, { id, yieldQty: values.yieldQty, lines });
@@ -84,6 +90,22 @@ export async function updateRecipe(id: Id, input: RecipeInput): Promise<void> {
     tx.delete(recipeLines).where(eq(recipeLines.recipeId, id)).run();
     insertLines(tx, id, lines);
   });
+}
+
+/** True when another recipe uses it as a semi-finished component, or an assortment item sells it. */
+export async function isRecipeUsed(id: Id): Promise<boolean> {
+  const asComponent = await db
+    .select({ id: recipeLines.id })
+    .from(recipeLines)
+    .where(eq(recipeLines.subRecipeId, id))
+    .limit(1);
+  if (asComponent.length > 0) return true;
+  const inAssortment = await db
+    .select({ id: assortmentItems.id })
+    .from(assortmentItems)
+    .where(eq(assortmentItems.recipeId, id))
+    .limit(1);
+  return inAssortment.length > 0;
 }
 
 /** Live query for one recipe row (edit screen). */

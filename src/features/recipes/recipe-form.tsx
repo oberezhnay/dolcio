@@ -17,7 +17,11 @@ import { recipeCost } from '@/domain/recipe-graph';
 import type { Id } from '@/domain/types';
 import type { Translation } from '@/i18n/locales/en';
 import { useFormat } from '@/i18n/use-format';
-import { RecipeCycleError, type RecipeInput } from '@/services/recipe-service';
+import {
+  RecipeCycleError,
+  RecipeYieldUnitInUseError,
+  type RecipeInput,
+} from '@/services/recipe-service';
 import { fonts, useTheme } from '@/theme';
 
 import { ComponentPicker } from './component-picker';
@@ -66,8 +70,13 @@ export function RecipeForm({ editedId, initialValues, data, onSubmit, children }
     try {
       await onSubmit(toRecipeInput(values));
     } catch (error) {
-      if (!(error instanceof RecipeCycleError)) throw error;
-      setError('root', { message: 'recipes.errors.cycle' });
+      if (error instanceof RecipeCycleError) {
+        setError('root', { message: 'recipes.errors.cycle' });
+      } else if (error instanceof RecipeYieldUnitInUseError) {
+        setError('yieldUnit', { message: 'recipes.errors.yieldUnitInUse' });
+      } else {
+        throw error;
+      }
     }
   });
 
@@ -114,11 +123,18 @@ export function RecipeForm({ editedId, initialValues, data, onSubmit, children }
           control={control}
           name="yieldUnit"
           render={({ field }) => (
-            <SegmentedControl
-              options={YIELD_UNITS.map((unit) => ({ value: unit, label: t(`units.${unit}`) }))}
-              value={field.value}
-              onChange={field.onChange}
-            />
+            <>
+              <SegmentedControl
+                options={YIELD_UNITS.map((unit) => ({ value: unit, label: t(`units.${unit}`) }))}
+                value={field.value}
+                onChange={field.onChange}
+              />
+              {errors.yieldUnit?.message && (
+                <AppText variant="caption" color="danger">
+                  {errorText(errors.yieldUnit.message)}
+                </AppText>
+              )}
+            </>
           )}
         />
       </Card>

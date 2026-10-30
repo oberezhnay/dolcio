@@ -22,6 +22,13 @@
       "when": 1793355978318,
       "tag": "0002_recipes",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1793358143569,
+      "tag": "0003_assortment",
+      "breakpoints": true
     }
   ]
 }

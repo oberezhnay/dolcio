@@ -6,3 +6,4 @@ export * from './scaling';
 export type * from './types';
 export * from './units';
 export * from './recipe-graph';
+export * from './assortment';

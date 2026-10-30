@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import type { Recipe } from '@/domain/types';
 import { renderWithSettings } from '@/test/render';
 import type { Ingredient } from '@/services/ingredient-service';
-import { RecipeCycleError, type RecipeRow } from '@/services/recipe-service';
+import { RecipeCycleError, RecipeYieldUnitInUseError, type RecipeRow } from '@/services/recipe-service';
 
 import { toRecipeFormValues } from '../form-values';
 import { RecipeForm } from '../recipe-form';
@@ -160,3 +160,18 @@ describe('<RecipeForm />', () => {
   });
 });
 
+
+describe('<RecipeForm /> yield unit in use', () => {
+  test('explains why the yield unit cannot change', async () => {
+    const sponge = { ...rows[0], lines: graph.get('sponge')!.lines };
+    const onSubmit = jest.fn().mockRejectedValue(new RecipeYieldUnitInUseError('used'));
+    await renderForm({ editedId: 'sponge', initialValues: toRecipeFormValues(sponge, 'uk'), onSubmit });
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'шт' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Зберегти' }));
+
+    expect(
+      await screen.findByText('Рецепт уже використовується, тому одиницю виходу змінити не можна'),
+    ).toBeOnTheScreen();
+  });
+});

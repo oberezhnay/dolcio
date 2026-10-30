@@ -91,6 +91,13 @@ export async function addIngredient(page: Page, data: IngredientData): Promise<v
   await expect(ingredientRow(page, data.name)).toBeVisible();
 }
 
+/** Opens the Асортимент tab. */
+export async function openAssortment(page: Page): Promise<void> {
+  await toTabs(page);
+  await page.getByRole('tab', { name: 'Асортимент' }).click();
+  await expect(page.getByRole('tab', { name: 'Активні' })).toBeVisible();
+}
+
 /** Opens Більше → Рецепти. */
 export async function openRecipes(page: Page): Promise<void> {
   await toTabs(page);
