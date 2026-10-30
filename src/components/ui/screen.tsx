@@ -19,6 +19,7 @@ export function Screen({ children, scroll = false, footer }: ScreenProps) {
 
   return (
     <SafeAreaView
+      testID="screen"
       edges={['bottom', 'left', 'right']}
       style={[styles.root, { backgroundColor: colors.background }]}>
       {scroll ? (

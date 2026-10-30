@@ -19,6 +19,12 @@ import { SettingsProvider } from '@/providers/settings-provider';
 import { ensureSettings } from '@/services/settings-service';
 import { fonts, useTheme } from '@/theme';
 
+// Opening a screen directly (web reload, deep link) puts the tabs underneath it,
+// so the header always has a way back.
+export const unstable_settings = {
+  anchor: '(tabs)',
+};
+
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
@@ -103,7 +109,8 @@ function ThemedStack() {
       }}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        {/* title is what "back" announces from screens opened over the tabs */}
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Dolcio' }} />
       </Stack>
     </ThemeProvider>
   );

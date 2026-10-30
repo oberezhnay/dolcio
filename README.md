@@ -11,6 +11,31 @@ npm test               # Jest
 npm run typecheck      # tsc --noEmit
 npm run lint           # ESLint
 npm run db:generate    # generate a Drizzle migration after changing src/db/schema.ts
+npm run test:e2e       # Playwright end-to-end tests of the web build (run after every step)
+```
+
+### End-to-end tests
+
+`npm run test:e2e` starts its own fresh dev server on port 8090 (so it never reuses a
+server with an older config and does not clash with `npm start`), then drives the web
+build in the installed Chrome at phone size (390×844). Each test gets a fresh browser
+context, so the database starts empty. Device language and theme are emulated
+(`locale`, `colorScheme`), not set through the app. A test fails on any page error or
+unexpected console message. On failure, a screenshot and a trace are saved in
+`test-results/`; open the HTML report with `npx playwright show-report`.
+
+The web build checks layout, translations, navigation and data flow. It does not cover
+native Android behaviour (Hermes `Intl`, the system back button, the keyboard).
+
+### Web hosting
+
+expo-sqlite's synchronous API needs `SharedArrayBuffer`, which browsers only enable on
+cross-origin isolated pages. The dev server adds the headers itself (`metro.config.js`);
+any production web host must send them on every response:
+
+```
+Cross-Origin-Embedder-Policy: credentialless
+Cross-Origin-Opener-Policy: same-origin
 ```
 
 expo-sqlite is a native module, so on a device the app runs in a development build (`npx expo run:android` or `eas build --profile development`), not in Expo Go if its bundled version differs.
@@ -27,4 +52,5 @@ expo-sqlite is a native module, so on a device the app runs in a development bui
 - `src/theme` — design tokens (semantic colors per light/dark theme, spacing, radius, typography) and `useTheme`.
 - `src/db` — Drizzle schema and database client.
 - `drizzle/` — generated SQL migrations (do not edit by hand).
+- `e2e/` — Playwright end-to-end tests and shared helpers (`fixtures.ts`).
 - `__tests__` folders next to the code — tests. Service tests run on an in-memory SQLite with the real migrations (`src/test/test-db.ts`).

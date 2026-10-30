@@ -47,7 +47,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
             key={route.key}
             accessibilityRole="tab"
             accessibilityLabel={label}
-            accessibilityState={{ selected: focused }}
+            aria-selected={focused}
             onPress={onPress}
             style={styles.tab}>
             <View style={[styles.pill, focused && { backgroundColor: colors.primary }]}>

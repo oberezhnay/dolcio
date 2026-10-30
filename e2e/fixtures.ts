@@ -1,0 +1,92 @@
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
+
+/** Console messages that are expected and not a sign of a bug. */
+const KNOWN_WARNINGS = [
+  // Drizzle's expo-sqlite driver is synchronous; on web every query goes through the worker.
+  'Using synchronous SQLite operations',
+];
+
+interface Fixtures {
+  /** The app, opened and ready (database open, first screen rendered). */
+  app: Page;
+}
+
+/**
+ * Fails the test on any page error or unexpected console error/warning,
+ * so regressions like "Sync operation timeout" are caught even when the UI looks fine.
+ */
+export const test = base.extend<Fixtures>({
+  app: async ({ page }, use, testInfo) => {
+    const problems: string[] = [];
+    page.on('pageerror', (error) => problems.push(`[pageerror] ${error.message}`));
+    page.on('console', (message) => {
+      const type = message.type();
+      if (type !== 'error' && type !== 'warning') return;
+      if (KNOWN_WARNINGS.some((known) => message.text().includes(known))) return;
+      problems.push(`[console.${type}] ${message.text().split('\n')[0]}`);
+    });
+
+    await page.goto('/');
+    await expect(page.getByRole('tab').first()).toBeVisible({ timeout: 60_000 });
+
+    await use(page);
+
+    if (problems.length > 0) {
+      await testInfo.attach('console problems', { body: problems.join('\n') });
+    }
+    expect(problems, 'no page errors or unexpected console messages').toEqual([]);
+  },
+});
+
+export { expect };
+
+/** Exact text match, first occurrence. */
+export function text(page: Page, value: string): Locator {
+  return page.getByText(value, { exact: true }).first();
+}
+
+/** True when a single-line label is cut off with an ellipsis. */
+export async function isTruncated(locator: Locator): Promise<boolean> {
+  return locator.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+}
+
+/** Background color of the current screen, as "rgb(r, g, b)". */
+export async function screenBackground(page: Page): Promise<string> {
+  return page
+    .getByTestId('screen')
+    .last()
+    .evaluate((el) => getComputedStyle(el).backgroundColor);
+}
+
+/** Opens Більше → Інгредієнти. */
+export async function openIngredients(page: Page): Promise<void> {
+  await page.getByRole('tab', { name: 'Більше' }).click();
+  await text(page, 'Інгредієнти').click();
+  await expect(page.getByRole('tab', { name: 'Активні' })).toBeVisible();
+}
+
+export interface IngredientData {
+  name: string;
+  amount: string;
+  unit: 'г' | 'кг' | 'мл' | 'л' | 'шт';
+  price: string;
+}
+
+/** Adds an ingredient from the ingredients list and returns to the list. */
+export async function addIngredient(page: Page, data: IngredientData): Promise<void> {
+  await page.getByRole('button', { name: '+ Додати' }).first().click();
+  await page.getByLabel('Назва').fill(data.name);
+  await page.getByLabel('Розмір упаковки').fill(data.amount);
+  await page.getByRole('tab', { name: data.unit, exact: true }).click();
+  await page.getByLabel('Ціна упаковки').fill(data.price);
+  await page.getByRole('button', { name: 'Зберегти' }).click();
+  await expect(ingredientRow(page, data.name)).toBeVisible();
+}
+
+export function ingredientRow(page: Page, name: string): Locator {
+  return page.getByRole('button', { name: new RegExp(`^${escapeRegExp(name)}`) });
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
