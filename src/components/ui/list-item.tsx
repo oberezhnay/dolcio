@@ -21,7 +21,7 @@ export function ListItem({ title, subtitle, value, onPress, last = false }: List
   const content = (
     <>
       <View style={styles.grow}>
-        <AppText variant="bodyStrong" numberOfLines={1}>
+        <AppText variant="bodyStrong" numberOfLines={2}>
           {title}
         </AppText>
         {subtitle && (

@@ -29,6 +29,13 @@
       "when": 1793358143569,
       "tag": "0003_assortment",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1793359478295,
+      "tag": "0004_decor",
+      "breakpoints": true
     }
   ]
 }

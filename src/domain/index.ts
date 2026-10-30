@@ -7,3 +7,4 @@ export type * from './types';
 export * from './units';
 export * from './recipe-graph';
 export * from './assortment';
+export * from './decor';

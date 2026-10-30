@@ -2,7 +2,7 @@ import { asc, eq, isNotNull, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { db } from '@/db/client';
-import { assortmentItems, recipeLines, recipes } from '@/db/schema';
+import { assortmentItems, decorItems, recipeLines, recipes } from '@/db/schema';
 import { usesRecipe } from '@/domain/recipe-graph';
 import type { Id, Recipe as DomainRecipe, RecipeLine } from '@/domain/types';
 import { newId } from '@/lib/id';
@@ -92,7 +92,7 @@ export async function updateRecipe(id: Id, input: RecipeInput): Promise<void> {
   });
 }
 
-/** True when another recipe uses it as a semi-finished component, or an assortment item sells it. */
+/** True when another recipe uses it as a component, an assortment item sells it, or decor is made from it. */
 export async function isRecipeUsed(id: Id): Promise<boolean> {
   const asComponent = await db
     .select({ id: recipeLines.id })
@@ -105,7 +105,13 @@ export async function isRecipeUsed(id: Id): Promise<boolean> {
     .from(assortmentItems)
     .where(eq(assortmentItems.recipeId, id))
     .limit(1);
-  return inAssortment.length > 0;
+  if (inAssortment.length > 0) return true;
+  const inDecor = await db
+    .select({ id: decorItems.id })
+    .from(decorItems)
+    .where(eq(decorItems.recipeId, id))
+    .limit(1);
+  return inDecor.length > 0;
 }
 
 /** Live query for one recipe row (edit screen). */

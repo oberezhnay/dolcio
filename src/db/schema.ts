@@ -92,3 +92,28 @@ export const assortmentItems = sqliteTable(
     ),
   ],
 );
+
+/** PLAN.md §5, DecorItem: made from a recipe, or bought at a cost entered by hand. */
+export const decorItems = sqliteTable(
+  'decor_items',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    kind: text('kind', { enum: ['recipe', 'manual'] }).notNull(),
+    recipeId: text('recipe_id').references(() => recipes.id),
+    /** how much of the recipe (in its yield unit) makes one decor unit */
+    recipeQty: real('recipe_qty'),
+    /** minor units per decor unit */
+    manualCost: integer('manual_cost'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    archivedAt: integer('archived_at', { mode: 'timestamp_ms' }),
+  },
+  (table) => [
+    index('decor_items_recipe_idx').on(table.recipeId),
+    check(
+      'decor_items_kind_fields',
+      sql`(${table.kind} = 'recipe' AND ${table.recipeId} IS NOT NULL AND ${table.recipeQty} > 0 AND ${table.manualCost} IS NULL)
+        OR (${table.kind} = 'manual' AND ${table.manualCost} >= 0 AND ${table.recipeId} IS NULL AND ${table.recipeQty} IS NULL)`,
+    ),
+  ],
+);
