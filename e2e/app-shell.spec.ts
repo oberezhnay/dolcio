@@ -37,7 +37,7 @@ test.describe('Romanian device', () => {
     for (const tab of ['Calendar', 'Comenzi', 'Sortiment', 'Cumpărături', 'Mai mult']) {
       await expect(app.getByRole('tab', { name: tab })).toBeVisible();
     }
-    await expect(text(app, 'În curând')).toBeVisible();
+    await expect(app.getByRole('tab', { name: 'Săptămână' })).toBeVisible();
   });
 });
 
@@ -46,6 +46,6 @@ test.describe('unsupported device language', () => {
 
   test('falls back to English', async ({ app }) => {
     await expect(app.getByRole('tab', { name: 'Calendar' })).toBeVisible();
-    await expect(text(app, 'Coming soon')).toBeVisible();
+    await expect(app.getByRole('tab', { name: 'Week' })).toBeVisible();
   });
 });

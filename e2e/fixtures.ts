@@ -153,6 +153,36 @@ export async function addRecipe(page: Page, data: RecipeData): Promise<void> {
   await expect(ingredientRow(page, data.name)).toBeVisible();
 }
 
+/**
+ * Flour 10 RON/kg; honey cake recipe: 500 g flour per kg (5,00 RON);
+ * "Торт «Медовик»" sold by kg at 180 RON; a bought topper at 25 RON.
+ */
+export async function seedOrderBasics(app: Page) {
+  await openIngredients(app);
+  await addIngredient(app, { name: 'Борошно', amount: '1', unit: 'кг', price: '10' });
+  await openRecipes(app);
+  await addRecipe(app, {
+    name: 'Медовик',
+    yield: '1',
+    unit: 'кг',
+    lines: [{ from: 'Інгредієнти', name: 'Борошно', qty: '500' }],
+  });
+  await openAssortment(app);
+  await app.getByRole('button', { name: '+ Додати' }).first().click();
+  await app.getByLabel('Назва').fill('Торт «Медовик»');
+  await app.getByRole('button', { name: /^Рецепт:/ }).click();
+  await ingredientRow(app, 'Медовик').click();
+  await app.getByLabel('Ціна за кг').fill('180');
+  await app.getByRole('button', { name: 'Зберегти' }).click();
+  await openDecor(app);
+  await app.getByRole('button', { name: '+ Додати' }).first().click();
+  await app.getByLabel('Назва').fill('Топер');
+  await app.getByRole('tab', { name: 'Куплений' }).click();
+  await app.getByLabel('Вартість 1 шт').fill('25');
+  await app.getByRole('button', { name: 'Зберегти' }).click();
+  await expect(ingredientRow(app, 'Топер')).toBeVisible();
+}
+
 /** A pressable list row whose accessible name starts with `name`. */
 export function ingredientRow(page: Page, name: string): Locator {
   return page.getByRole('button', { name: new RegExp(`^${escapeRegExp(name)}`) });

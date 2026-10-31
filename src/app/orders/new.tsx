@@ -1,4 +1,4 @@
-import { router, Stack } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { toOrderFormValues } from '@/features/orders/form-values';
@@ -11,13 +11,20 @@ export default function NewOrderScreen() {
   const { t } = useTranslation();
   const { settings, language } = useSettings();
   const data = useOrderData();
+  // opened from the calendar: ?date=YYYY-MM-DD
+  const { date } = useLocalSearchParams<{ date?: string }>();
+  const initialValues = toOrderFormValues(undefined, language);
+  const match = date && /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (match) {
+    initialValues.dueDate = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  }
 
   return (
     <>
       <Stack.Screen options={{ title: t('orders.new') }} />
       {data.loaded && (
         <OrderForm
-          initialValues={toOrderFormValues(undefined, language)}
+          initialValues={initialValues}
           data={data}
           currency={settings.currency}
           overheadShare={null}

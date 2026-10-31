@@ -16,12 +16,21 @@ export interface CalendarMonthProps {
   onMonthChange: (month: MonthKey) => void;
   /** dot colors under a day, by dayKey (orders on that day) */
   marks?: Record<string, string[]>;
+  /** when the screen shows the month and the arrows itself */
+  hideHeader?: boolean;
 }
 
 const DOT = 7;
 
 /** Month grid from the design (.cal): weeks from Monday, selected day in primary. */
-export function CalendarMonth({ month, selected, onSelect, onMonthChange, marks = {} }: CalendarMonthProps) {
+export function CalendarMonth({
+  month,
+  selected,
+  onSelect,
+  onMonthChange,
+  marks = {},
+  hideHeader = false,
+}: CalendarMonthProps) {
   const { t } = useTranslation();
   const { colors, radius, spacing } = useTheme();
   const format = useFormat();
@@ -33,13 +42,25 @@ export function CalendarMonth({ month, selected, onSelect, onMonthChange, marks 
 
   return (
     <View style={{ gap: spacing.sm }}>
-      <View style={styles.header}>
-        <IconButton icon="‹" label={t('common.prevMonth')} onPress={() => onMonthChange(shiftMonth(month, -1))} color="text" />
-        <AppText variant="title" style={styles.title}>
-          {format.month(monthStart(month))}
-        </AppText>
-        <IconButton icon="›" label={t('common.nextMonth')} onPress={() => onMonthChange(shiftMonth(month, 1))} color="text" />
-      </View>
+      {!hideHeader && (
+        <View style={styles.header}>
+          <IconButton
+            icon="‹"
+            label={t('common.prevMonth')}
+            onPress={() => onMonthChange(shiftMonth(month, -1))}
+            color="text"
+          />
+          <AppText variant="title" style={styles.title}>
+            {format.month(monthStart(month))}
+          </AppText>
+          <IconButton
+            icon="›"
+            label={t('common.nextMonth')}
+            onPress={() => onMonthChange(shiftMonth(month, 1))}
+            color="text"
+          />
+        </View>
+      )}
 
       <View style={[styles.week, { gap: spacing.xs }]}>
         {firstFullWeek.map((day) => (

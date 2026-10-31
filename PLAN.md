@@ -139,7 +139,7 @@ All functions live in `src/domain` and are pure.
 
 ## 7. Screens
 
-1. **Calendar** (home): month and week, orders by time, "what to prepare" list for the day.
+1. **Calendar** (home): month and week, a dot per order in its status color, "what to prepare" for the chosen day (time, client, items, status; cancelled orders left out). ‹ › move by a month or a week, "Today" returns; "+ Order" opens the order form on the chosen day.
 2. **Orders**: list with filters (status, date, unpaid), create and edit form with lines and editable recipe copy, order card with cost breakdown.
 3. **Assortment**: list, item form with recipe and live cost calculation.
 4. **Shopping list** (stage 2): placeholder until stage 2.

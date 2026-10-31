@@ -34,3 +34,26 @@ export function parseTime(text: string): { hours: number; minutes: number } | nu
 export function withTime(date: Date, time: { hours: number; minutes: number }): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate(), time.hours, time.minutes);
 }
+
+/** The day at midnight, `days` calendar days later (safe across DST changes). */
+export function addDays(date: Date, days: number): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+}
+
+/** Monday to Sunday of the week the day is in. */
+export function weekDays(date: Date): Date[] {
+  const monday = addDays(date, -((date.getDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+}
+
+/** The same day of the month `months` later; the 31st becomes the last day of a shorter month. */
+export function addMonthsClamped(date: Date, months: number): Date {
+  const lastDay = new Date(date.getFullYear(), date.getMonth() + months + 1, 0).getDate();
+  return new Date(date.getFullYear(), date.getMonth() + months, Math.min(date.getDate(), lastDay));
+}
+
+/** "Олександра Коваленко" → "Олександра К." for compact lists. */
+export function shortName(name: string): string {
+  const [first, ...rest] = name.trim().split(/\s+/);
+  return rest.length > 0 ? `${first} ${rest[rest.length - 1][0]}.` : first;
+}

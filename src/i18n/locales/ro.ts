@@ -286,6 +286,16 @@ export const ro: Translation = {
       fixed: 'Introdu o sumă de 0 sau mai mult',
     },
   },
+  calendar: {
+    prevWeek: 'Săptămâna anterioară',
+    nextWeek: 'Săptămâna următoare',
+    month: 'Lună',
+    week: 'Săptămână',
+    today: 'Azi',
+    toPrepare: 'De pregătit · {{date}}',
+    nothing: 'Nimic planificat',
+    newOrder: '+ Comandă',
+  },
   settings: {
     title: 'Setări',
     language: 'Limba',

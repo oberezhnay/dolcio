@@ -7,6 +7,7 @@ import { useSettings } from '@/providers/settings-context';
 import {
   currencySymbol,
   formatDate,
+  formatDayMonth,
   formatDayTime,
   formatMoney,
   formatMonth,
@@ -26,6 +27,8 @@ export function useFormat() {
     date: (date: Date) => formatDate(date, language),
     month: (date: Date) => formatMonth(date, language),
     weekdayShort: (date: Date) => formatWeekdayShort(date, language),
+    /** "8 листопада" */
+    dayMonth: (date: Date) => formatDayMonth(date, language),
     /** "8 листопада, 14:00" */
     dayTime: (date: Date) => formatDayTime(date, language),
     /** the label next to a money field, matching how amounts are written */

@@ -286,6 +286,16 @@ export const uk: Translation = {
       fixed: 'Введіть суму: 0 або більше',
     },
   },
+  calendar: {
+    prevWeek: 'Попередній тиждень',
+    nextWeek: 'Наступний тиждень',
+    month: 'Місяць',
+    week: 'Тиждень',
+    today: 'Сьогодні',
+    toPrepare: 'Що готувати · {{date}}',
+    nothing: 'Нічого не заплановано',
+    newOrder: '+ Замовлення',
+  },
   settings: {
     title: 'Налаштування',
     language: 'Мова',

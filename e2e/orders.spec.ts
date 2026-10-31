@@ -1,48 +1,13 @@
 import type { Page } from '@playwright/test';
 
 import {
-  addIngredient,
-  addRecipe,
   expect,
   ingredientRow as row,
   isTruncated,
-  openAssortment,
-  openDecor,
-  openIngredients,
-  openRecipes,
+  seedOrderBasics as seed,
   test,
   text,
 } from './fixtures';
-
-/**
- * Flour 10 RON/kg; honey cake recipe: 500 g flour per kg (5,00 RON);
- * "Торт «Медовик»" sold by kg at 180 RON; a bought topper at 25 RON.
- */
-async function seed(app: Page) {
-  await openIngredients(app);
-  await addIngredient(app, { name: 'Борошно', amount: '1', unit: 'кг', price: '10' });
-  await openRecipes(app);
-  await addRecipe(app, {
-    name: 'Медовик',
-    yield: '1',
-    unit: 'кг',
-    lines: [{ from: 'Інгредієнти', name: 'Борошно', qty: '500' }],
-  });
-  await openAssortment(app);
-  await app.getByRole('button', { name: '+ Додати' }).first().click();
-  await app.getByLabel('Назва').fill('Торт «Медовик»');
-  await app.getByRole('button', { name: /^Рецепт:/ }).click();
-  await row(app, 'Медовик').click();
-  await app.getByLabel('Ціна за кг').fill('180');
-  await app.getByRole('button', { name: 'Зберегти' }).click();
-  await openDecor(app);
-  await app.getByRole('button', { name: '+ Додати' }).first().click();
-  await app.getByLabel('Назва').fill('Топер');
-  await app.getByRole('tab', { name: 'Куплений' }).click();
-  await app.getByLabel('Вартість 1 шт').fill('25');
-  await app.getByRole('button', { name: 'Зберегти' }).click();
-  await expect(row(app, 'Топер')).toBeVisible();
-}
 
 /** The 8th of next month, as the pickup day the tests choose on the grid. */
 function pickupDay() {

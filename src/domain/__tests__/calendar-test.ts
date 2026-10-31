@@ -1,4 +1,13 @@
-import { dayKey, monthGrid, parseTime, withTime } from '../calendar';
+import {
+  addDays,
+  addMonthsClamped,
+  dayKey,
+  monthGrid,
+  parseTime,
+  shortName,
+  weekDays,
+  withTime,
+} from '../calendar';
 
 describe('monthGrid', () => {
   test('weeks start on Monday; empty cells pad the first and last week', () => {
@@ -46,5 +55,51 @@ describe('withTime', () => {
     expect(withTime(new Date(2026, 10, 8, 3, 15), { hours: 14, minutes: 0 })).toEqual(
       new Date(2026, 10, 8, 14, 0),
     );
+  });
+});
+
+describe('weekDays', () => {
+  test('the Monday-to-Sunday week of a day', () => {
+    // Sunday 8 November 2026
+    expect(weekDays(new Date(2026, 10, 8, 14, 0))).toEqual([
+      new Date(2026, 10, 2),
+      new Date(2026, 10, 3),
+      new Date(2026, 10, 4),
+      new Date(2026, 10, 5),
+      new Date(2026, 10, 6),
+      new Date(2026, 10, 7),
+      new Date(2026, 10, 8),
+    ]);
+  });
+
+  test('crosses month borders', () => {
+    expect(weekDays(new Date(2026, 11, 1))[0]).toEqual(new Date(2026, 10, 30));
+  });
+});
+
+describe('addMonthsClamped', () => {
+  test('keeps the day of the month', () => {
+    expect(addMonthsClamped(new Date(2026, 10, 8), 1)).toEqual(new Date(2026, 11, 8));
+  });
+
+  test('clamps to the last day of a shorter month', () => {
+    expect(addMonthsClamped(new Date(2026, 0, 31), 1)).toEqual(new Date(2026, 1, 28));
+  });
+});
+
+describe('addDays', () => {
+  test('moves by whole calendar days', () => {
+    expect(addDays(new Date(2026, 10, 30), 7)).toEqual(new Date(2026, 11, 7));
+  });
+});
+
+describe('shortName', () => {
+  test('first name and the initial of the last name', () => {
+    expect(shortName('Олександра Коваленко')).toBe('Олександра К.');
+    expect(shortName('  Марина   Ткачук  ')).toBe('Марина Т.');
+  });
+
+  test('a single name stays as it is', () => {
+    expect(shortName('Марина')).toBe('Марина');
   });
 });

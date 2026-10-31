@@ -285,6 +285,16 @@ export const en = {
       fixed: 'Enter an amount of 0 or more',
     },
   },
+  calendar: {
+    prevWeek: 'Previous week',
+    nextWeek: 'Next week',
+    month: 'Month',
+    week: 'Week',
+    today: 'Today',
+    toPrepare: 'To prepare · {{date}}',
+    nothing: 'Nothing planned',
+    newOrder: '+ Order',
+  },
   settings: {
     title: 'Settings',
     language: 'Language',
