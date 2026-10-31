@@ -102,6 +102,14 @@ export async function openSettings(page: Page): Promise<void> {
   await expect(page.getByRole('radio').first()).toBeVisible();
 }
 
+/** Opens Більше → Резервна копія. */
+export async function openBackup(page: Page): Promise<void> {
+  await toTabs(page);
+  await page.getByRole('tab', { name: 'Більше' }).click();
+  await text(page, 'Резервна копія').click();
+  await expect(page.getByRole('button', { name: 'Зберегти копію' })).toBeVisible();
+}
+
 /** Opens Більше → Декор. */
 export async function openDecor(page: Page): Promise<void> {
   await toTabs(page);

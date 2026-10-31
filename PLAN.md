@@ -38,7 +38,9 @@ The first release runs for one account, with local data only. No sync, but with 
   - A month without saved overhead gives its orders 0; an order added to an already closed month keeps 0 until the month is reopened.
   - Ingredients used in an order's recipe copy keep their unit, like ingredients used in recipes.
 - **Payment:** separate from production status. The confectioner enters the prepayment amount manually; the app only records it. Remaining balance = `price − prepayment`. A `paid` flag marks that the order is fully paid.
-- **Backup:** export of the whole database to a file (via the system share sheet) and import from it. Part of the MVP.
+- **Backup:** More → Backup. Export writes all data to one JSON file (`dolcio-backup-YYYY-MM-DD.json`) and hands it to the system share sheet (a download on web). Import picks a file, shows what is in it, asks for confirmation and replaces everything, settings included, in one transaction: a file that breaks a database rule changes nothing. Part of the MVP.
+  - File layout: `{ app: 'dolcio', format, schemaVersion, exportedAt, tables }`. `schemaVersion` is the number of migrations; a file from a newer version is refused, an older one is accepted and columns added since fill from their defaults. Therefore every new column needs a default or must be nullable, and every new table must be added to `BACKUP_TABLES` in `src/domain/backup.ts` (a test fails otherwise).
+  - JSON rather than the raw SQLite file: readable, independent of the storage format, validated before anything is touched.
 - **Styling:** StyleSheet with design tokens from `src/theme`. No Sass, BEM or NativeWind.
 - **Themes:** light and dark. Color tokens are semantic (`background`, `surface`, `text`, `textMuted`, `primary`, `danger`, ...) with a value per theme; components never use raw colors. Default follows the system (`useColorScheme`), override in settings.
 - **Telegram bot with manual confirmation:** planned for after release. The order model already has `source` (`manual` | `telegram`) and `status` (`pending` for unconfirmed).

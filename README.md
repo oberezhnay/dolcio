@@ -55,6 +55,10 @@ expo-sqlite is a native module, so on a device the app runs in a development bui
 - `e2e/` — Playwright end-to-end tests and shared helpers (`fixtures.ts`).
 - `__tests__` folders next to the code — tests. Service tests run on an in-memory SQLite with the real migrations (`src/test/test-db.ts`).
 
+### Backup and schema changes
+
+Backups are JSON files of every table (`src/services/backup-service.ts`). Old backups must stay restorable, so a new column needs a default (or must be nullable), and a new table must be added to `BACKUP_TABLES` in `src/domain/backup.ts`; a test fails if one is missing. On a device, saving and picking a file go through `expo-file-system`, `expo-sharing` and `expo-document-picker` (`src/features/backup/backup-files.ts`); the web e2e tests cover only the browser variant (`backup-files.web.ts`), so check the share sheet and the picker on an emulator or a phone.
+
 ### Typed routes
 
 Expo Router writes route types to `.expo/types/router.d.ts` (git-ignored). On Windows the
