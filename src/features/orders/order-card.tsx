@@ -176,8 +176,18 @@ export function OrderCard({ order, onEdit, onStatus, onPaid }: OrderCardProps) {
 
       <Card style={{ gap: spacing.sm }}>
         <View style={[styles.row, styles.between]}>
-          <AppText color="textMuted">{t('orders.cost')}</AppText>
-          <AppText style={styles.tabular}>{format.money(totals.cost)}</AppText>
+          <AppText color="textMuted">{t('orders.direct')}</AppText>
+          <AppText style={styles.tabular}>{format.money(order.directCost)}</AppText>
+        </View>
+        <View style={[styles.row, styles.between]}>
+          <AppText color="textMuted">{t('orders.overhead')}</AppText>
+          <AppText style={styles.tabular}>{format.money(order.overheadShare)}</AppText>
+        </View>
+        <View style={[styles.row, styles.between]}>
+          <AppText variant="bodyStrong">{t('orders.cost')}</AppText>
+          <AppText variant="bodyStrong" style={styles.tabular}>
+            {format.money(totals.cost)}
+          </AppText>
         </View>
         <View style={[styles.row, styles.between]}>
           <AppText variant="bodyStrong">

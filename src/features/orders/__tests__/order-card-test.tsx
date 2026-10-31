@@ -78,6 +78,22 @@ describe('<OrderCard />', () => {
     expect(screen.getByText(' · маржа 47%')).toBeOnTheScreen();
   });
 
+  test('breaks the cost into direct cost and overhead', async () => {
+    await renderCard(order());
+
+    expect(screen.getByText('Пряма собівартість')).toBeOnTheScreen();
+    expect(screen.getByText(/^302,30\sRON$/)).toBeOnTheScreen();
+    expect(screen.getByText('Накладні')).toBeOnTheScreen();
+    expect(screen.getByText(/^42,15\sRON$/)).toBeOnTheScreen();
+  });
+
+  test('a loss is shown as negative profit', async () => {
+    await renderCard(order({ price: 20000 }));
+
+    // 200,00 − 344,45
+    expect(screen.getByText(/^[−-]144,45\sRON$/)).toBeOnTheScreen();
+  });
+
   test('shows what is left to pay and marks the order paid', async () => {
     const onPaid = jest.fn();
     // 650,00 − 150,00 (a balance of 450,00 would clash with the cake's line price)

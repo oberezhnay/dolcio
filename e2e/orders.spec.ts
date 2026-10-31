@@ -148,6 +148,9 @@ test.describe('orders', () => {
     await openOrders(app);
     await app.getByRole('button', { name: /^Олександра Коваленко/ }).click();
     // cost 53,00 + 40,00 overhead; profit 403,00 − 93,00
+    await expect(text(app, 'Пряма собівартість')).toBeVisible();
+    await expect(app.getByText(/^53,00\sRON$/)).toBeVisible();
+    await expect(app.getByText(/^40,00\sRON$/)).toBeVisible();
     await expect(app.getByText(/^93,00\sRON$/)).toBeVisible();
     await expect(app.getByText(/^310,00\sRON$/)).toBeVisible();
   });
