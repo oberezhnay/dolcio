@@ -15,14 +15,22 @@ export const ingredientInputSchema = z.object({
   packageSize: z.number().positive(),
   /** minor units */
   packagePrice: z.number().int().nonnegative(),
+  /** base units on hand; null or absent means not tracked, 0 is a tracked empty stock */
+  stockQty: z.number().nonnegative().nullable().optional(),
 });
 
-export type IngredientInput = z.infer<typeof ingredientInputSchema>;
+export type IngredientInput = z.input<typeof ingredientInputSchema>;
 
 export async function createIngredient(input: IngredientInput, now = new Date()): Promise<string> {
   const values = ingredientInputSchema.parse(input);
   const id = newId();
-  await db.insert(ingredients).values({ id, ...values, priceUpdatedAt: now, createdAt: now });
+  await db.insert(ingredients).values({
+    id,
+    ...values,
+    stockQty: values.stockQty ?? null,
+    priceUpdatedAt: now,
+    createdAt: now,
+  });
   return id;
 }
 
@@ -82,7 +90,7 @@ export async function updateIngredient(
   input: IngredientInput,
   now = new Date(),
 ): Promise<void> {
-  const values = ingredientInputSchema.parse(input);
+  const { stockQty, ...values } = ingredientInputSchema.parse(input);
   const current = await getIngredient(id);
   if (!current) {
     throw new Error(`Unknown ingredient: ${id}`);
@@ -95,7 +103,11 @@ export async function updateIngredient(
 
   await db
     .update(ingredients)
-    .set({ ...values, ...(priceChanged && { priceUpdatedAt: now }) })
+    .set({
+      ...values,
+      ...(stockQty !== undefined && { stockQty }),
+      ...(priceChanged && { priceUpdatedAt: now }),
+    })
     .where(eq(ingredients.id, id));
 }
 
