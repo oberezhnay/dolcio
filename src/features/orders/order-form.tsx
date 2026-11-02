@@ -68,7 +68,7 @@ export function OrderForm({ initialValues, data, currency, overheadShare, onSubm
   const { language } = useSettings();
   const format = useFormat();
   const sortByName = useNameSorter();
-  const [picking, setPicking] = useState<'line' | 'decor' | null>(null);
+  const [picking, setPicking] = useState<'line' | 'decor' | 'box' | null>(null);
   const {
     control,
     handleSubmit,
@@ -82,10 +82,10 @@ export function OrderForm({ initialValues, data, currency, overheadShare, onSubm
   });
   const lines = useFieldArray({ control, name: 'lines' });
   const decor = useFieldArray({ control, name: 'decor' });
+  const boxes = useFieldArray({ control, name: 'packaging' });
 
   // Zod messages are i18n keys (see form-values.ts).
-  const errorText = (message?: string): string | undefined =>
-    message ? t(message as ErrorKey) : undefined;
+  const errorText = (message?: string): string | undefined => (message ? t(message as ErrorKey) : undefined);
   const submit = handleSubmit((values) => onSubmit(toOrderInput(values)));
   const currencyLabel = format.currencySymbol(currency);
 
@@ -121,11 +121,23 @@ export function OrderForm({ initialValues, data, currency, overheadShare, onSubm
     [data.decor, decorCosts, sortByName, format, t],
   );
 
+  const boxChoices = useMemo(
+    () =>
+      sortByName(data.packaging.filter((item) => !item.archivedAt)).map((item) => ({
+        id: item.id,
+        name: item.name,
+        subtitle: format.money(item.unitCost),
+      })),
+    [data.packaging, sortByName, format],
+  );
+
   const addLine = (itemId: Id) => {
     const item = data.assortmentById.get(itemId);
     const recipe = item && data.recipesById.get(item.recipeId);
     if (item && recipe) {
-      lines.append(newLine(item, recipe, 1, data.graph, language), { shouldFocus: false });
+      lines.append(newLine(item, recipe, 1, data.graph, language), {
+        shouldFocus: false,
+      });
     }
   };
   const addDecor = (decorId: Id) => {
@@ -141,6 +153,21 @@ export function OrderForm({ initialValues, data, currency, overheadShare, onSubm
         : { decorId: null, name: '', qty: '1', unitCost: '' },
       { shouldFocus: !item },
     );
+  };
+
+  const addBox = (packagingId: Id) => {
+    const item = data.packaging.find((p) => p.id === packagingId);
+    if (item) {
+      boxes.append(
+        {
+          packagingId: item.id,
+          name: item.name,
+          qty: '1',
+          unitCost: formatMoneyInput(item.unitCost, language),
+        },
+        { shouldFocus: false },
+      );
+    }
   };
 
   return (
@@ -255,16 +282,36 @@ export function OrderForm({ initialValues, data, currency, overheadShare, onSubm
         title={t('orders.decor')}
         action={<Button label={t('orders.add')} variant="text" onPress={() => setPicking('decor')} />}
       />
+      {decor.fields.length > 0 && (
+        <Card style={{ gap: spacing.md }}>
+          {decor.fields.map((item, index) => (
+            <DecorRow
+              key={item.id}
+              control={control}
+              index={index}
+              currencyLabel={currencyLabel}
+              errorText={errorText}
+              errors={errors.decor?.[index]}
+              onRemove={() => decor.remove(index)}
+            />
+          ))}
+        </Card>
+      )}
+
+      <Section
+        title={t('orders.boxes')}
+        action={<Button label={t('orders.add')} variant="text" onPress={() => setPicking('box')} />}
+      />
       <Card style={{ gap: spacing.md }}>
-        {decor.fields.map((item, index) => (
-          <DecorRow
+        {boxes.fields.map((item, index) => (
+          <BoxRow
             key={item.id}
             control={control}
             index={index}
             currencyLabel={currencyLabel}
             errorText={errorText}
-            errors={errors.decor?.[index]}
-            onRemove={() => decor.remove(index)}
+            errors={errors.packaging?.[index]}
+            onRemove={() => boxes.remove(index)}
           />
         ))}
         <Controller
@@ -360,6 +407,19 @@ export function OrderForm({ initialValues, data, currency, overheadShare, onSubm
         closeLabel={t('common.cancel')}
         searchLabel={t('recipes.search')}
         emptyText={t('recipes.nothingFound')}
+      />
+      <PickerModal
+        visible={picking === 'box'}
+        title={t('orders.pickBox')}
+        items={boxChoices}
+        onPick={(id) => {
+          setPicking(null);
+          addBox(id);
+        }}
+        onClose={() => setPicking(null)}
+        closeLabel={t('common.cancel')}
+        searchLabel={t('recipes.search')}
+        emptyText={boxChoices.length === 0 ? t('orders.noBoxes') : t('recipes.nothingFound')}
       />
     </Screen>
   );
@@ -469,7 +529,10 @@ function LineCard({
         </AppText>
       )}
       <AppText variant="caption" color="textMuted">
-        {t('orders.lineCost', { cost: format.money(cost), count: line.ingredients.length })}
+        {t('orders.lineCost', {
+          cost: format.money(cost),
+          count: line.ingredients.length,
+        })}
       </AppText>
       {open && (
         <View style={{ gap: spacing.sm }}>
@@ -502,9 +565,7 @@ function LineCard({
             <Button
               label={t('orders.resetRecipe')}
               variant="text"
-              onPress={() =>
-                setLine(resetLineRecipe(getValues(`lines.${index}`), item, recipe, data.graph, language))
-              }
+              onPress={() => setLine(resetLineRecipe(getValues(`lines.${index}`), item, recipe, data.graph, language))}
             />
           )}
         </View>
@@ -518,7 +579,11 @@ interface DecorRowProps {
   index: number;
   currencyLabel: string;
   errorText: ErrorText;
-  errors?: { name?: { message?: string }; qty?: { message?: string }; unitCost?: { message?: string } };
+  errors?: {
+    name?: { message?: string };
+    qty?: { message?: string };
+    unitCost?: { message?: string };
+  };
   onRemove: () => void;
 }
 
@@ -577,6 +642,71 @@ function DecorRow({ control, index, currencyLabel, errorText, errors, onRemove }
             render={({ field }) => (
               <TextField
                 label={`${t('orders.decorCost')}: ${label}`}
+                hideLabel
+                unit={currencyLabel}
+                value={field.value}
+                onChangeText={field.onChange}
+                onBlur={field.onBlur}
+                error={errorText(errors?.unitCost?.message)}
+                keyboardType="decimal-pad"
+              />
+            )}
+          />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+interface BoxRowProps {
+  control: Control<OrderFormValues>;
+  index: number;
+  currencyLabel: string;
+  errorText: ErrorText;
+  errors?: { qty?: { message?: string }; unitCost?: { message?: string } };
+  onRemove: () => void;
+}
+
+/** A box from the packaging list: its name is fixed, quantity and the price of one can be changed. */
+function BoxRow({ control, index, currencyLabel, errorText, errors, onRemove }: BoxRowProps) {
+  const { t } = useTranslation();
+  const { spacing } = useTheme();
+  const name = useWatch({ control, name: `packaging.${index}.name` });
+
+  return (
+    <View style={{ gap: spacing.xs }}>
+      <View style={[styles.row, { gap: spacing.sm }]}>
+        <AppText variant="bodyStrong" style={styles.grow}>
+          {name}
+        </AppText>
+        <IconButton icon="✕" label={t('orders.remove', { name })} onPress={onRemove} />
+      </View>
+      <View style={[styles.row, { gap: spacing.sm }]}>
+        <View style={styles.decorQty}>
+          <Controller
+            control={control}
+            name={`packaging.${index}.qty`}
+            render={({ field }) => (
+              <TextField
+                label={`${t('orders.boxQty')}: ${name}`}
+                hideLabel
+                unit="×"
+                value={field.value}
+                onChangeText={field.onChange}
+                onBlur={field.onBlur}
+                error={errorText(errors?.qty?.message)}
+                keyboardType="decimal-pad"
+              />
+            )}
+          />
+        </View>
+        <View style={styles.grow}>
+          <Controller
+            control={control}
+            name={`packaging.${index}.unitCost`}
+            render={({ field }) => (
+              <TextField
+                label={`${t('orders.boxCost')}: ${name}`}
                 hideLabel
                 unit={currencyLabel}
                 value={field.value}
