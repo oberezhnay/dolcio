@@ -192,9 +192,15 @@ export async function addRecipe(page: Page, data: RecipeData): Promise<void> {
  * Flour 10 RON/kg; honey cake recipe: 500 g flour per kg (5,00 RON);
  * "Торт «Медовик»" sold by kg at 180 RON; a bought topper at 25 RON.
  */
-export async function seedOrderBasics(app: Page) {
+export async function seedOrderBasics(app: Page, options: { flourStock?: string } = {}) {
   await openIngredients(app);
-  await addIngredient(app, { name: 'Борошно', amount: '1', unit: 'кг', price: '10' });
+  await addIngredient(app, {
+    name: 'Борошно',
+    amount: '1',
+    unit: 'кг',
+    price: '10',
+    stock: options.flourStock,
+  });
   await openRecipes(app);
   await addRecipe(app, {
     name: 'Медовик',
@@ -216,6 +222,55 @@ export async function seedOrderBasics(app: Page) {
   await app.getByLabel('Вартість 1 шт').fill('25');
   await app.getByRole('button', { name: 'Зберегти' }).click();
   await expect(ingredientRow(app, 'Топер')).toBeVisible();
+}
+
+/** Opens the Закупівлі tab. */
+export async function openShopping(page: Page): Promise<void> {
+  await toTabs(page);
+  await page.getByRole('tab', { name: 'Закупівлі' }).click();
+  await expect(page.getByRole('tab', { name: 'Цей тиждень' })).toBeVisible();
+}
+
+export interface OrderData {
+  client: string;
+  /** today, or the 8th of next month (outside this week) */
+  due: 'today' | 'next month';
+  /** kilograms of the honey cake: 1 or 2 (steps of 0,5 from 1) */
+  kg?: 1 | 2;
+  /** a box picked from the packaging list */
+  box?: string;
+}
+
+/** Adds an order from the Замовлення tab (needs seedOrderBasics) and stays on its card. */
+export async function addOrder(page: Page, data: OrderData): Promise<void> {
+  await page.goto('/');
+  await page.getByRole('tab', { name: 'Замовлення' }).click();
+  await expect(page.getByRole('tab', { name: 'Активні' })).toBeVisible();
+  await page.getByRole('button', { name: '+ Додати' }).first().click();
+  await page.getByLabel('Ім’я').fill(data.client);
+  await page.getByRole('button', { name: /^Дата видачі:/ }).click();
+  if (data.due === 'next month') {
+    await page.getByRole('button', { name: 'Наступний місяць' }).click();
+    await page.getByRole('button', { name: /^8 / }).first().click();
+  } else {
+    await page.getByRole('button', { name: new RegExp(`^${new Date().getDate()} `) }).first().click();
+  }
+  await page.getByLabel('Час', { exact: true }).fill('14:00');
+
+  await page.getByRole('button', { name: '+ Додати' }).first().click();
+  await ingredientRow(page, 'Торт «Медовик»').click();
+  if (data.kg === 2) {
+    // 1 kg → 2 kg in steps of 0,5
+    const more = page.getByRole('button', { name: 'Більше: Кількість: Торт «Медовик»' });
+    await more.click();
+    await more.click();
+  }
+  if (data.box) {
+    await page.getByRole('button', { name: '+ Додати' }).nth(2).click();
+    await ingredientRow(page, data.box).click();
+  }
+  await page.getByRole('button', { name: 'Зберегти' }).click();
+  await expect(text(page, data.client)).toBeVisible();
 }
 
 /** A pressable list row whose accessible name starts with `name`. */
