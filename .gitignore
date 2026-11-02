@@ -45,3 +45,6 @@ example
 # Playwright
 /test-results/
 /playwright-report/
+
+# Brainstorm visual companion
+.superpowers/

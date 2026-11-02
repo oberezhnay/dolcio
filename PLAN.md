@@ -30,7 +30,10 @@ The first release runs for one account, with local data only. No sync, but with 
 - **Orders have lines:** one order can contain several items (cake + cupcakes).
 - **Overhead:** monthly overhead (electricity, gas, fuel for shopping, internet, phone, kitchen share, equipment depreciation) is split across the month's orders in proportion to order weight (`by_weight`) or order price (`by_price`), chosen in settings. Can be switched to a percentage of direct cost or a fixed amount per order. When splitting, the rounded shares must add up exactly to the monthly total (largest remainder method).
 - **Decor:** two types. `recipe` (made in-house, references a `Recipe`) or `manual` (bought, with an estimated cost entered by hand).
-- **Packaging:** entered per order as a manual cost (box, board, ribbon).
+- **Packaging:** two parts. Boxes come from a `PackagingItem` list (name with size, price per piece, optional stock) and are chosen in the order; their price goes into the cost automatically. Everything else (board, ribbon) stays a manual cost on the order, labelled "Other packaging".
+- **Shopping screen:** a what-will-I-need summary, not a tick-off list. The user picks a period (this week, next week, custom dates); it adds up ingredients and boxes of the orders due in it with status `pending`, `confirmed` or `in_progress` (`done` and `cancelled` are left out). Ingredients come from the order lines' recipe copies plus the ingredients of recipe-type decor.
+- **Stock is optional:** `Ingredient.stock_qty` and `PackagingItem.stock_qty` are nullable; null means "not tracked". Where stock is entered the summary shows need, have and to buy. Stock is edited by hand and never changes orders or costs. No automatic deduction before release (see Backlog).
+- Design: `docs/superpowers/specs/2026-11-02-shopping-list-design.md`.
 - **Cost snapshot:**
   - `direct` (ingredients + decor + packaging) is calculated from current prices when the order is created and recalculated when the order is edited, while the order is not `done` or `cancelled`. After that it is frozen, so later price changes do not alter historical profit.
   - `overhead_share` is recalculated for all orders of the month until the month is closed (`OverheadMonth.closed_at`), then frozen. This is required because with `by_weight` and `by_price` each share depends on all other orders of the month.
@@ -60,8 +63,9 @@ The first release runs for one account, with local data only. No sync, but with 
 - Backup: export and import of all data.
 
 ### Stage 2
-- Shopping list for a chosen period, with identical ingredients aggregated.
-- Stock tracking, subtracting stock from the needed amount.
+- Shopping summary for a chosen period (this week, next week, custom dates), with identical ingredients aggregated.
+- Optional ingredient stock ("at home"), subtracted from the needed amount in the summary.
+- Packaging: a list of boxes by size with price and optional stock; the order picks boxes, their price feeds the cost, and the summary counts them.
 
 ### Stage 3
 - Profit reports per order and per period.
@@ -70,7 +74,9 @@ The first release runs for one account, with local data only. No sync, but with 
 ### Backlog (after release)
 - Telegram bot: client sends a request, confectioner confirms with buttons, order appears in the calendar.
 - Multi-account, login, sync between devices (backend required).
-- Stock deduction when production happens.
+- Automatic stock deduction: ingredients when production happens, boxes when an order becomes Done (and give them back if it returns to work).
+- Bought (manual-cost) decor in the shopping summary.
+- "Bought" ticks and purchase history in the shopping summary.
 - Party helper: suggests cake size and tiers based on guest count.
 - Labour time tracking, for overhead per hour.
 - Push notifications (expo-notifications) for upcoming orders.
@@ -92,7 +98,7 @@ The first release runs for one account, with local data only. No sync, but with 
 
 ## 5. Data model
 
-**Ingredient**: id, name, unit (`g` | `ml` | `pcs`), package_size (base units), package_price (minor units), price_updated_at, archived_at
+**Ingredient**: id, name, unit (`g` | `ml` | `pcs`), package_size (base units), package_price (minor units), stock_qty (base units, nullable: not tracked), price_updated_at, archived_at
 
 **Recipe**: id, name, yield_qty, yield_unit (`g` | `pcs`), created_at, archived_at
 
@@ -109,6 +115,10 @@ The first release runs for one account, with local data only. No sync, but with 
 **OrderLineIngredient**: id, order_line_id, position, ingredient_id, qty (the line's own copy of the recipe, scaled and editable; a new amount scales the copy, "reset to recipe" rebuilds it)
 
 **OrderDecor**: id, order_id, position, decor_id **or** a name typed by hand, qty, unit_cost (copied from the decor item when added, editable)
+
+**PackagingItem**: id, name (the size is part of the name), unit_cost (minor units per piece), stock_qty (nullable integer: not tracked), created_at, archived_at
+
+**OrderPackaging**: id, order_id, position, packaging_id, name (copied), qty, unit_cost (copied from the box when added, editable). `Order.packaging_cost` stays as the manual "other packaging" amount.
 
 **OverheadMonth**: month (`YYYY-MM`), distribution (`by_weight` | `by_price` | `percent` | `fixed_per_order`), percent_bp (if `percent`; basis points, 12.5 % = 1250), fixed_amount (if `fixed_per_order`), closed_at, updated_at
 
@@ -127,7 +137,8 @@ All functions live in `src/domain` and are pure.
 - Price per base unit: `package_price / package_size` (not rounded)
 - Recipe scaling for an order line: `line.qty × (order_line.weight / recipe.yield_weight)`; sub-recipes are expanded recursively into ingredients
 - Ingredient cost: `Σ qty × price_per_base_unit`
-- Direct cost: ingredients (from the order's copy) + decor + packaging
+- Direct cost: ingredients (from the order's copy) + decor + boxes (`Σ qty × unit_cost`) + other packaging
+- Shopping summary need: per ingredient, `Σ` over counted orders of the line copies' qty + recipe-decor ingredients (`decor qty × recipe_qty`, scaled to the recipe yield and expanded like sub-recipes); per box, `Σ qty`. To buy = `max(0, need − stock)` when stock is entered. Counted orders: due in the period, status `pending`, `confirmed` or `in_progress`.
 - Overhead share:
   - `by_weight`: `total_overhead_for_month × order_weight / Σ weights of active orders in the month`
   - `by_price`: `total_overhead_for_month × order_price / Σ prices of active orders in the month`
@@ -144,8 +155,8 @@ All functions live in `src/domain` and are pure.
 1. **Calendar** (home): month and week, a dot per order in its status color, "what to prepare" for the chosen day (time, client, items, status; cancelled orders left out). ‹ › move by a month or a week, "Today" returns; "+ Order" opens the order form on the chosen day.
 2. **Orders**: list with filters (status, date, unpaid), create and edit form with lines and editable recipe copy, order card with the cost breakdown (direct cost, overhead, cost) and profit with margin; a loss shows as negative profit in red.
 3. **Assortment**: list, item form with recipe and live cost calculation.
-4. **Shopping list** (stage 2): placeholder until stage 2.
-5. **More**: ingredients, recipes, decor, profit (stage 3), settings (overhead, closing a month, units), backup (export/import).
+4. **Shopping** (stage 2): period chips and custom dates, count of orders, ingredients with total (and need / have / to buy where stock is set), then a packaging section.
+5. **More**: ingredients (with optional "at home"), recipes, decor, packaging (boxes with price and stock), profit (stage 3), settings (overhead, closing a month, units), backup (export/import).
 
 ## 8. Design
 
@@ -167,7 +178,7 @@ All functions live in `src/domain` and are pure.
 10. Calendar.
 11. Profit per order.
 12. Backup: export and import.
-13. Stage 2: shopping list and stock.
+13. Stage 2: shopping summary, optional stock, packaging with boxes (design: `docs/superpowers/specs/2026-11-02-shopping-list-design.md`).
 14. Stage 3: reports.
 15. Release: EAS Build, Play Console listing, privacy policy, Data safety form.
 
