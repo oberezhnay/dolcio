@@ -24,6 +24,7 @@ function order(patch: Partial<OrderDetails> = {}): OrderDetails {
     costCalculatedAt: new Date(),
     createdAt: new Date(),
     updatedAt: new Date(),
+    packaging: [],
     lines: [
       {
         assortmentItemId: 'cake',

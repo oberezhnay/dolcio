@@ -8,7 +8,9 @@ import {
   orderDecor,
   orderLineIngredients,
   orderLines,
+  orderPackaging,
   orders,
+  packagingItems,
 } from '@/db/schema';
 import { orderDirectCost } from '@/domain/cost';
 import { monthKey } from '@/domain/month';
@@ -49,11 +51,26 @@ export const orderInputSchema = z.object({
       unitCost: money,
     }),
   ),
+  /** boxes and other packaging, priced per piece */
+  packaging: z
+    .array(
+      z.object({
+        packagingId: z.string().min(1),
+        qty: z.number().positive(),
+        unitCost: money,
+      }),
+    )
+    .default([]),
 });
 
-export type OrderInput = z.infer<typeof orderInputSchema>;
-export type OrderLineInput = OrderInput['lines'][number];
-export type OrderDecorInput = OrderInput['decor'][number];
+type ParsedOrderInput = z.infer<typeof orderInputSchema>;
+export type OrderInput = z.input<typeof orderInputSchema>;
+export type OrderLineInput = ParsedOrderInput['lines'][number];
+export type OrderDecorInput = ParsedOrderInput['decor'][number];
+export type OrderPackagingInput = ParsedOrderInput['packaging'][number];
+export interface OrderPackagingDetails extends OrderPackagingInput {
+  name: string;
+}
 
 export type OrderRow = typeof orders.$inferSelect;
 export interface OrderLineDetails extends OrderLineInput {
@@ -64,6 +81,7 @@ export interface OrderLineDetails extends OrderLineInput {
 export interface OrderDetails extends OrderRow {
   lines: OrderLineDetails[];
   decor: OrderDecorInput[];
+  packaging: OrderPackagingDetails[];
 }
 
 /** Done and cancelled orders are read-only (PLAN.md §2, Cost snapshot). */
@@ -75,12 +93,15 @@ async function prices(): Promise<Map<string, IngredientPrice>> {
 }
 
 /** Direct cost with current prices: the order's recipe copies + decor + packaging. */
-async function directCost(input: Pick<OrderInput, 'lines' | 'decor' | 'packagingCost'>): Promise<number> {
+async function directCost(
+  input: Pick<ParsedOrderInput, 'lines' | 'decor' | 'packagingCost'> & { packaging: readonly OrderPackagingInput[] },
+): Promise<number> {
   return orderDirectCost({
     lines: input.lines.map((line) => new Map(line.ingredients.map((i) => [i.ingredientId, i.qty]))),
     prices: await prices(),
     decor: input.decor,
     packagingCost: input.packagingCost,
+    boxes: input.packaging,
   });
 }
 
@@ -98,9 +119,30 @@ async function lineSnapshots(lines: OrderLineInput[]) {
   });
 }
 
+/** Box names are copied from the packaging item, so the order keeps them as sold. */
+async function packagingSnapshots(boxes: OrderPackagingInput[]): Promise<OrderPackagingDetails[]> {
+  if (boxes.length === 0) return [];
+  const ids = [...new Set(boxes.map((box) => box.packagingId))];
+  const items = await db.select().from(packagingItems).where(inArray(packagingItems.id, ids));
+  const byId = new Map(items.map((item) => [item.id, item]));
+  return boxes.map((box) => {
+    const item = byId.get(box.packagingId);
+    if (!item) {
+      throw new Error(`Unknown packaging item: ${box.packagingId}`);
+    }
+    return { ...box, name: item.name };
+  });
+}
+
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-function insertContents(tx: Tx, orderId: string, lines: OrderLineDetails[], decor: OrderDecorInput[]) {
+function insertContents(
+  tx: Tx,
+  orderId: string,
+  lines: OrderLineDetails[],
+  decor: OrderDecorInput[],
+  boxes: OrderPackagingDetails[],
+) {
   lines.forEach(({ ingredients: copy, ...line }, position) => {
     const lineId = newId();
     tx.insert(orderLines).values({ id: lineId, orderId, position, ...line }).run();
@@ -113,13 +155,17 @@ function insertContents(tx: Tx, orderId: string, lines: OrderLineDetails[], deco
   decor.forEach((item, position) => {
     tx.insert(orderDecor).values({ id: newId(), orderId, position, ...item }).run();
   });
+  boxes.forEach((box, position) => {
+    tx.insert(orderPackaging).values({ id: newId(), orderId, position, ...box }).run();
+  });
 }
 
 /** A new manual order starts confirmed (unconfirmed `pending` is for Telegram requests). */
 export async function createOrder(input: OrderInput, now = new Date()): Promise<string> {
-  const { lines, decor, ...values } = orderInputSchema.parse(input);
+  const { lines, decor, packaging, ...values } = orderInputSchema.parse(input);
   const snapshots = await lineSnapshots(lines);
-  const cost = await directCost({ lines, decor, packagingCost: values.packagingCost });
+  const boxes = await packagingSnapshots(packaging);
+  const cost = await directCost({ lines, decor, packaging, packagingCost: values.packagingCost });
   const id = newId();
 
   // Drizzle's SQLite transactions are synchronous: use .run() inside.
@@ -136,14 +182,14 @@ export async function createOrder(input: OrderInput, now = new Date()): Promise<
         updatedAt: now,
       })
       .run();
-    insertContents(tx, id, snapshots, decor);
+    insertContents(tx, id, snapshots, decor, boxes);
   });
   await recomputeMonthOverhead(monthKey(values.dueAt));
   return id;
 }
 
 export async function updateOrder(id: string, input: OrderInput, now = new Date()): Promise<void> {
-  const { lines, decor, ...values } = orderInputSchema.parse(input);
+  const { lines, decor, packaging, ...values } = orderInputSchema.parse(input);
   const [current] = await db.select().from(orders).where(eq(orders.id, id));
   if (!current) {
     throw new Error(`Unknown order: ${id}`);
@@ -152,7 +198,8 @@ export async function updateOrder(id: string, input: OrderInput, now = new Date(
     throw new OrderLockedError(`Order ${id} is ${current.status}`);
   }
   const snapshots = await lineSnapshots(lines);
-  const cost = await directCost({ lines, decor, packagingCost: values.packagingCost });
+  const boxes = await packagingSnapshots(packaging);
+  const cost = await directCost({ lines, decor, packaging, packagingCost: values.packagingCost });
 
   db.transaction((tx) => {
     tx.update(orders)
@@ -161,7 +208,8 @@ export async function updateOrder(id: string, input: OrderInput, now = new Date(
       .run();
     tx.delete(orderLines).where(eq(orderLines.orderId, id)).run();
     tx.delete(orderDecor).where(eq(orderDecor.orderId, id)).run();
-    insertContents(tx, id, snapshots, decor);
+    tx.delete(orderPackaging).where(eq(orderPackaging.orderId, id)).run();
+    insertContents(tx, id, snapshots, decor, boxes);
   });
 
   const before = monthKey(current.dueAt);
@@ -208,6 +256,11 @@ export async function getOrder(id: string): Promise<OrderDetails | undefined> {
     .from(orderDecor)
     .where(eq(orderDecor.orderId, id))
     .orderBy(asc(orderDecor.position));
+  const boxRows = await db
+    .select()
+    .from(orderPackaging)
+    .where(eq(orderPackaging.orderId, id))
+    .orderBy(asc(orderPackaging.position));
 
   return {
     ...order,
@@ -223,6 +276,7 @@ export async function getOrder(id: string): Promise<OrderDetails | undefined> {
         .map((row) => ({ ingredientId: row.ingredientId, qty: row.qty })),
     })),
     decor: decorRows.map(({ decorId, name, qty, unitCost }) => ({ decorId, name, qty, unitCost })),
+    packaging: boxRows.map(({ packagingId, name, qty, unitCost }) => ({ packagingId, name, qty, unitCost })),
   };
 }
 
