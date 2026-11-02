@@ -3,6 +3,7 @@
  */
 import { sql } from 'drizzle-orm';
 
+import * as schema from '@/db/schema';
 import { BACKUP_TABLES, parseBackup } from '@/domain/backup';
 import { createTestDb, installTestDb } from '@/test/test-db';
 
@@ -56,6 +57,24 @@ async function seed() {
     lines: [{ assortmentItemId: cake, amount: 2, price: 36000, ingredients: [{ ingredientId: flour, qty: 1000 }] }],
     decor: [{ decorId: topper, name: 'Топер', qty: 1, unitCost: 2500 }],
   });
+    const db = (jest.requireMock('@/db/client') as { db: any }).db;
+    await db.insert(schema.packagingItems).values({
+      id: 'box-1',
+      name: 'Коробка',
+      unitCost: 1200,
+      stockQty: 5,
+      createdAt: NOV_10,
+      archivedAt: null,
+    });
+    await db.insert(schema.orderPackaging).values({
+      id: 'op-1',
+      orderId,
+      position: 0,
+      packagingId: 'box-1',
+      name: 'Коробка',
+      qty: 2,
+      unitCost: 1200,
+    });
   await setOrderStatus(orderId, 'in_progress');
   await setOrderStatus(orderId, 'done');
   return { orderId };
@@ -132,6 +151,20 @@ describe('restoreBackup', () => {
     const names = (await listIngredients({ archived: false })).map((ingredient) => ingredient.name);
     expect(names).toEqual(['Борошно']);
     expect((await createBackup()).tables.settings).toEqual(original.tables.settings);
+  });
+
+  test('brings back packaging items and order box lines', async () => {
+    await installTestDb();
+    await seed();
+    const original = await createBackup();
+
+    useDb(await createTestDb());
+    await restoreBackup(parseBackup(JSON.stringify(original), backupSchemaVersion()));
+
+    const restored = await createBackup();
+    expect(restored.tables.packaging_items).toHaveLength(1);
+    expect(restored.tables.order_packaging).toHaveLength(1);
+    expect(restored.tables).toEqual(original.tables);
   });
 
   test('a file that breaks the database rules changes nothing', async () => {

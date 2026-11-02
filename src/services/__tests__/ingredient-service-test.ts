@@ -31,6 +31,7 @@ describe('createIngredient', () => {
       id,
       ...butter,
       priceUpdatedAt: day1,
+      stockQty: null,
       createdAt: day1,
       archivedAt: null,
     });

@@ -11,12 +11,14 @@ export const BACKUP_TABLES = [
   'recipe_lines',
   'assortment_items',
   'decor_items',
+  'packaging_items',
   'overhead_months',
   'overhead_lines',
   'orders',
   'order_lines',
   'order_line_ingredients',
   'order_decor',
+  'order_packaging',
 ] as const;
 
 export type BackupTable = (typeof BACKUP_TABLES)[number];
@@ -43,12 +45,15 @@ export class BackupError extends Error {
 
 const rows = z.array(z.record(z.string(), z.unknown()));
 
+/** Tables added after the first backups: a file without them is still valid (empty). */
+const ADDED_LATER: readonly BackupTable[] = ['packaging_items', 'order_packaging'];
+
 const envelope = z.object({
   app: z.literal('dolcio'),
   format: z.literal(BACKUP_FORMAT),
   schemaVersion: z.number().int().nonnegative(),
   exportedAt: z.string(),
-  tables: z.object(Object.fromEntries(BACKUP_TABLES.map((name) => [name, rows]))),
+  tables: z.object(Object.fromEntries(BACKUP_TABLES.map((name) => [name, ADDED_LATER.includes(name) ? rows.default([]) : rows]))),
 });
 
 export function buildBackup(

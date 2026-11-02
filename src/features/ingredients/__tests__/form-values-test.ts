@@ -66,6 +66,7 @@ describe('toFormValues', () => {
     packageSize: 1500,
     packagePrice: 675,
     priceUpdatedAt: new Date(),
+    stockQty: null,
     createdAt: new Date(),
     archivedAt: null,
   };

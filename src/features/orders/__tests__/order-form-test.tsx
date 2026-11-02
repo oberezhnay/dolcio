@@ -19,6 +19,7 @@ function ingredient(id: string, name: string, packagePrice: number): Ingredient 
     packageSize: 1000,
     packagePrice,
     priceUpdatedAt: new Date(),
+    stockQty: null,
     createdAt: new Date(),
     archivedAt: null,
   };
