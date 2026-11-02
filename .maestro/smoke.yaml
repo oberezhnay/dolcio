@@ -1,0 +1,24 @@
+# Dolcio smoke test on an English-language device or emulator.
+# Run: maestro test .maestro
+appId: com.dolcio.app
+name: Smoke - five tabs and navigation
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Calendar
+    timeout: 90000
+- assertVisible: Calendar
+- assertVisible: Orders
+- assertVisible: Assortment
+- assertVisible: Shopping
+- assertVisible: More
+- tapOn: Orders
+- assertVisible: Add an assortment item first
+- tapOn: Assortment
+- tapOn: Shopping
+- tapOn: More
+- assertVisible: Ingredients
+- assertVisible: Recipes
+- assertVisible: Settings
+- assertVisible: Backup

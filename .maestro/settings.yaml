@@ -1,0 +1,15 @@
+appId: com.dolcio.app
+name: Switch the interface language and theme
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Calendar
+    timeout: 90000
+- tapOn: More
+- tapOn: Settings
+- assertVisible: Device language
+- assertVisible: As on device
+- tapOn: Dark
+- tapOn: Română
+- assertVisible: Limba

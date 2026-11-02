@@ -1,0 +1,24 @@
+appId: com.dolcio.app
+name: Add an ingredient and see it in the list
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Calendar
+    timeout: 90000
+- tapOn: More
+- tapOn: Ingredients
+- assertVisible: No ingredients yet
+- tapOn: "+ Add"
+- tapOn: Name
+- inputText: Flour
+- hideKeyboard
+- tapOn: Package size
+- inputText: "1"
+- hideKeyboard
+- tapOn: Package price
+- inputText: "10"
+- hideKeyboard
+- tapOn: Save
+- assertVisible: Flour
+- assertNotVisible: No ingredients yet
