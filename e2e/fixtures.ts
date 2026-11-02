@@ -121,6 +121,30 @@ export async function openDecor(page: Page): Promise<void> {
   await expect(page.getByRole('tab', { name: 'Активні' })).toBeVisible();
 }
 
+/** Opens Більше → Упаковка. */
+export async function openPackaging(page: Page): Promise<void> {
+  await toTabs(page);
+  await page.getByRole('tab', { name: 'Більше' }).click();
+  await text(page, 'Упаковка').click();
+  await expect(page.getByRole('tab', { name: 'Активні' })).toBeVisible();
+}
+
+export interface PackagingData {
+  name: string;
+  price: string;
+  stock?: string;
+}
+
+/** Adds a packaging item from the packaging list and returns to the list. */
+export async function addPackaging(page: Page, data: PackagingData): Promise<void> {
+  await page.getByRole('button', { name: '+ Додати' }).first().click();
+  await page.getByLabel('Назва').fill(data.name);
+  await page.getByLabel('Ціна 1 шт').fill(data.price);
+  if (data.stock !== undefined) await page.getByLabel('Є в наявності').fill(data.stock);
+  await page.getByRole('button', { name: 'Зберегти' }).click();
+  await expect(ingredientRow(page, data.name)).toBeVisible();
+}
+
 /** Opens the Асортимент tab. */
 export async function openAssortment(page: Page): Promise<void> {
   await toTabs(page);
