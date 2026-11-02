@@ -153,6 +153,11 @@ function positive(text: string) {
   return value !== null && value > 0;
 }
 
+function positiveInteger(text: string) {
+  const value = parseDecimal(text);
+  return value !== null && Number.isInteger(value) && value > 0;
+}
+
 function nonNegativeMoney(text: string) {
   const value = parseMoney(text);
   return value !== null && value >= 0;
@@ -196,7 +201,7 @@ export const orderFormSchema = z
       z.object({
         packagingId: z.string(),
         name: z.string(),
-        qty: z.string().refine(positive, 'orders.errors.amount'),
+        qty: z.string().refine(positiveInteger, 'orders.errors.amount'),
         unitCost: z.string().refine(nonNegativeMoney, 'orders.errors.price'),
       }),
     ),

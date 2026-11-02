@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 
 import type { ShoppingOrder } from '@/domain/shopping';
 import type { OrderStatus } from '@/domain/types';
@@ -8,6 +8,13 @@ import { ShoppingView } from '../shopping-view';
 import { useShoppingData, type ShoppingData } from '../use-shopping-data';
 
 jest.mock('../use-shopping-data');
+
+let focusCallback: (() => void) | undefined;
+jest.mock('expo-router', () => ({
+  useFocusEffect: (callback: () => void) => {
+    focusCallback = callback;
+  },
+}));
 
 // Wednesday; this week is Nov 2 - Nov 8, next week Nov 9 - Nov 15
 const NOW = new Date(2026, 10, 4, 12, 0);
@@ -73,6 +80,31 @@ describe('<ShoppingView />', () => {
     expect(screen.getByText('Замовлень: 2')).toBeOnTheScreen();
     expect(screen.getByText('Борошно')).toBeOnTheScreen();
     expect(screen.getByText('900 г')).toBeOnTheScreen();
+  });
+
+  test('follows the clock: a later focus moves this week on', async () => {
+    setData({
+      ingredients: [flour],
+      orders: [
+        order(new Date(2026, 10, 4, 10), [[['flour', 500]]]),
+        order(new Date(2026, 10, 11, 10), [[['flour', 300]]]),
+      ],
+    });
+    await renderWithSettings(<ShoppingView />);
+    expect(screen.getByText('500 г')).toBeOnTheScreen();
+
+    jest.setSystemTime(new Date(2026, 10, 11, 9, 0));
+    await act(async () => focusCallback?.());
+
+    expect(screen.getByText('300 г')).toBeOnTheScreen();
+    expect(screen.queryByText('500 г')).toBeNull();
+  });
+
+  test('shows nothing until the data has loaded', async () => {
+    setData({ loaded: false, ingredients: [flour], orders: [] });
+    await renderWithSettings(<ShoppingView />);
+
+    expect(screen.queryByText('Немає замовлень за цей період')).toBeNull();
   });
 
   test('leaves out a done order', async () => {

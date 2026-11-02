@@ -309,6 +309,10 @@ describe('boxes', () => {
     expect((await getOrder(id))?.directCost).toBe(5300 + 2400);
   });
 
+  test('createOrder rejects a fractional box quantity', async () => {
+    await expect(createOrder(cakeOrder({ packaging: [boxLine(1.5)] }))).rejects.toThrow();
+  });
+
   test('getOrder returns the box lines with the copied name', async () => {
     const id = await createOrder(cakeOrder({ packaging: [boxLine()] }));
 

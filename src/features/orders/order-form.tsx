@@ -695,7 +695,7 @@ function BoxRow({ control, index, currencyLabel, errorText, errors, onRemove }: 
                 onChangeText={field.onChange}
                 onBlur={field.onBlur}
                 error={errorText(errors?.qty?.message)}
-                keyboardType="decimal-pad"
+                keyboardType="number-pad"
               />
             )}
           />

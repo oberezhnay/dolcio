@@ -74,14 +74,23 @@ export function shoppingTotals(
     for (const item of order.decor) {
       const spec = item.decorId === null ? undefined : decorSpecs.get(item.decorId);
       if (spec?.kind !== 'recipe') continue;
-      const expanded = expandRecipe(spec.recipeId, spec.recipeQty * item.qty, graph);
-      for (const [id, qty] of expanded) add(ingredients, id, qty);
+      try {
+        const expanded = expandRecipe(spec.recipeId, spec.recipeQty * item.qty, graph);
+        for (const [id, qty] of expanded) add(ingredients, id, qty);
+      } catch (error) {
+        // a broken recipe (missing, cyclic, no yield) skips this decor item only
+        console.warn(`Shopping: skipped decor ${item.decorId}`, error);
+      }
     }
     for (const item of order.packaging) add(packaging, item.packagingId, item.qty);
   }
 
   for (const map of [ingredients, packaging]) {
-    for (const [id, qty] of map) map.set(id, roundQty(qty));
+    for (const [id, qty] of map) {
+      const rounded = roundQty(qty);
+      if (rounded === 0 && map === ingredients) map.delete(id);
+      else map.set(id, rounded);
+    }
   }
   return { orderCount, ingredients, packaging };
 }

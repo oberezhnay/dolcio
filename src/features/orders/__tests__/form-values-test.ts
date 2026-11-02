@@ -146,6 +146,12 @@ describe('orderFormSchema', () => {
     expect(errors({ packaging: [{ ...box, qty: '1', unitCost: '-1' }] })).toEqual(['orders.errors.price']);
   });
 
+  test('a box with a fractional quantity is invalid', () => {
+    const box = { packagingId: 'b1', name: 'Коробка', qty: '1,5', unitCost: '12' };
+    expect(errors({ packaging: [box] })).toEqual(['orders.errors.amount']);
+    expect(errors({ packaging: [{ ...box, qty: '2' }] })).toEqual([]);
+  });
+
   test('requires a client, a date and a valid time', () => {
     expect(errors({ clientName: '', dueDate: null, dueTime: '25:00' })).toEqual([
       'orders.errors.client',

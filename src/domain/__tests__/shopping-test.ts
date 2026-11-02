@@ -115,6 +115,41 @@ describe('shoppingTotals', () => {
     expect(totals.ingredients).toEqual(new Map([['sugar', 120]]));
   });
 
+  test('skips a broken recipe decor item, keeps the rest, and warns', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const specsWithBroken = new Map<string, DecorSpec>([
+      ...specs,
+      ['broken', { kind: 'recipe', recipeId: 'missing', recipeQty: 1 }],
+    ]);
+    const totals = shoppingTotals(
+      [
+        order({
+          lines: [new Map([['flour', 100]])],
+          decor: [
+            { decorId: 'broken', qty: 1 },
+            { decorId: 'mer', qty: 2 },
+          ],
+        }),
+      ],
+      week,
+      specsWithBroken,
+      graph,
+    );
+    expect(totals.ingredients).toEqual(new Map([['flour', 100], ['sugar', 120]]));
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
+  test('drops an ingredient whose total is zero (an emptied copy)', () => {
+    const totals = shoppingTotals(
+      [order({ lines: [new Map([['flour', 0], ['sugar', 50]])] })],
+      week,
+      specs,
+      graph,
+    );
+    expect(totals.ingredients).toEqual(new Map([['sugar', 50]]));
+  });
+
   test('sums boxes per packaging item', () => {
     const totals = shoppingTotals(
       [

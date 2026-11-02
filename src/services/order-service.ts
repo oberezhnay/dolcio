@@ -56,7 +56,7 @@ export const orderInputSchema = z.object({
     .array(
       z.object({
         packagingId: z.string().min(1),
-        qty: z.number().positive(),
+        qty: z.number().int().positive(),
         unitCost: money,
       }),
     )

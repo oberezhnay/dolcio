@@ -92,3 +92,9 @@ Mockup choice: variant **A**, a plain summary (not expandable per order).
 - Exact visual styling: reuse the existing theme tokens and the Plum mockup.
 - The date picker for custom dates: reuse the one already used for the pickup date.
 - Name of the screen routes and translation keys.
+
+## Deviations
+
+- The order card lists each box as "name ×qty" plus a separate "Other packaging" row (the spec said one line).
+- Shopping data comes from whole-table live queries in `use-shopping-data.ts` instead of `shoppingService.ts`; filter by period in the query later if it proves slow.
+- The order-form section is titled "Packaging" and holds the boxes plus "Other packaging"; the decor section is titled "Decor".

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -34,15 +35,6 @@ interface Line {
 
 const EMPTY_TOTALS: ShoppingTotals = { orderCount: 0, ingredients: new Map(), packaging: new Map() };
 
-function safeTotals(...args: Parameters<typeof shoppingTotals>): ShoppingTotals {
-  try {
-    return shoppingTotals(...args);
-  } catch {
-    // a recipe-decor spec points to a missing recipe: show nothing rather than crash
-    return EMPTY_TOTALS;
-  }
-}
-
 /** Shopping tab: what the orders of a period need, against what is at home. */
 export function ShoppingView() {
   const { t } = useTranslation();
@@ -52,16 +44,22 @@ export function ShoppingView() {
   const data = useShoppingData();
 
   const [mode, setMode] = useState<Mode>('week');
-  const [now] = useState(() => new Date());
-  const [from, setFrom] = useState(() => thisWeek(now).from);
-  const [to, setTo] = useState(() => thisWeek(now).to);
+  // the week follows the clock: re-read on every render and whenever the tab gets focus
+  const [, setFocusCount] = useState(0);
+  useFocusEffect(useCallback(() => setFocusCount((count) => count + 1), []));
+  const now = new Date();
+  // custom dates stay on the current week until the user picks their own
+  const [editedFrom, setFrom] = useState<Date | null>(null);
+  const [editedTo, setTo] = useState<Date | null>(null);
+  const from = editedFrom ?? thisWeek(now).from;
+  const to = editedTo ?? thisWeek(now).to;
 
   const period: Period =
     mode === 'week' ? thisWeek(now) : mode === 'next' ? nextWeek(now) : { from, to };
   const valid = isValidPeriod(period);
 
   const { orders, decorSpecs, recipeData, packagingById } = data;
-  const totals = valid ? safeTotals(orders, period, decorSpecs, recipeData.graph) : EMPTY_TOTALS;
+  const totals = valid ? shoppingTotals(orders, period, decorSpecs, recipeData.graph) : EMPTY_TOTALS;
 
   const ingredientLines: Line[] = sortByName(
     [...totals.ingredients].flatMap(([id, need]) => {
@@ -75,6 +73,8 @@ export function ShoppingView() {
       return row ? [{ id, name: row.name, unit: 'pcs' as const, need, stock: row.stockQty }] : [];
     }),
   );
+
+  if (!data.loaded) return <Screen scroll>{null}</Screen>;
 
   const amount = (unit: Unit, qty: number) => {
     const shown = toDisplayQuantity(unit, qty);
