@@ -17,6 +17,7 @@ name: Smoke - five tabs and navigation
 - assertVisible: Add an assortment item first
 - tapOn: Assortment
 - tapOn: Shopping
+- assertVisible: This week
 - tapOn: More
 - assertVisible: Ingredients
 - assertVisible: Recipes
