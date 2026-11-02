@@ -50,6 +50,36 @@ describe('orderDirectCost', () => {
     expect(result).toBe(4774);
   });
 
+  test('includes box lines', () => {
+    const result = orderDirectCost({
+      lines: [new Map([['butter', 250]]), new Map([['flour', 333]])],
+      prices,
+      decor: [
+        { unitCost: 500, qty: 2 },
+        { unitCost: 1200, qty: 1 },
+      ],
+      packagingCost: 500,
+      boxes: [{ unitCost: 1200, qty: 2 }],
+    });
+
+    // 1623.75 + 149.85 + 1000 + 1200 + 500 + 2400 = 6873.6
+    expect(result).toBe(6874);
+  });
+
+  test('boxes may be omitted', () => {
+    const result = orderDirectCost({
+      lines: [new Map([['butter', 250]]), new Map([['flour', 333]])],
+      prices,
+      decor: [
+        { unitCost: 500, qty: 2 },
+        { unitCost: 1200, qty: 1 },
+      ],
+      packagingCost: 800,
+    });
+
+    expect(result).toBe(4774);
+  });
+
   test('rounds only the total, not each line', () => {
     // each line 0.45 → would be 0 + 0 if rounded per line; total 0.9 → 1
     const result = orderDirectCost({

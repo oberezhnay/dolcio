@@ -31,9 +31,11 @@ export interface DirectCostInput {
   prices: ReadonlyMap<Id, IngredientPrice>;
   decor: readonly DecorUse[];
   packagingCost: number;
+  /** Box lines: unitCost × qty each. Optional so existing callers keep working. */
+  boxes?: readonly DecorUse[];
 }
 
-/** Ingredients + decor + packaging, rounded once to minor units (PLAN.md §6). */
+/** Ingredients + decor + boxes + packaging, rounded once to minor units (PLAN.md §6). */
 export function orderDirectCost(input: DirectCostInput): number {
   let total = input.packagingCost;
   for (const line of input.lines) {
@@ -41,6 +43,9 @@ export function orderDirectCost(input: DirectCostInput): number {
   }
   for (const item of input.decor) {
     total += item.unitCost * item.qty;
+  }
+  for (const box of input.boxes ?? []) {
+    total += box.unitCost * box.qty;
   }
   return roundMinor(total);
 }
