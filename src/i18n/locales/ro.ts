@@ -138,6 +138,9 @@ export const ro: Translation = {
     package: 'Mărimea ambalajului',
     price: 'Prețul ambalajului',
     updated: 'actualizat {{date}}',
+    stock: 'În stoc',
+    stockHint: 'Lasă gol dacă nu ții evidența',
+    inStock: 'în stoc: {{amount}}',
     active: 'Active',
     archived: 'Arhivă',
     empty: 'Încă nu există ingrediente',
@@ -149,6 +152,7 @@ export const ro: Translation = {
       amount: 'Introdu o cantitate mai mare de 0',
       price: 'Introdu un preț de 0 sau mai mult',
       unitInUse: 'Ingredientul este folosit în rețete, deci unitatea nu se poate schimba',
+      stock: 'Introdu 0 sau mai mult',
     },
   },
   recipes: {

@@ -81,6 +81,8 @@ export interface IngredientData {
   amount: string;
   unit: 'г' | 'кг' | 'мл' | 'л' | 'шт';
   price: string;
+  /** "Є вдома", typed in the package unit */
+  stock?: string;
 }
 
 /** Adds an ingredient from the ingredients list and returns to the list. */
@@ -90,6 +92,7 @@ export async function addIngredient(page: Page, data: IngredientData): Promise<v
   await page.getByLabel('Розмір упаковки').fill(data.amount);
   await page.getByRole('tab', { name: data.unit, exact: true }).click();
   await page.getByLabel('Ціна упаковки').fill(data.price);
+  if (data.stock !== undefined) await page.getByLabel('Є вдома').fill(data.stock);
   await page.getByRole('button', { name: 'Зберегти' }).click();
   await expect(ingredientRow(page, data.name)).toBeVisible();
 }

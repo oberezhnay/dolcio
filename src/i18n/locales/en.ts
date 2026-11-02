@@ -137,6 +137,9 @@ export const en = {
     package: 'Package size',
     price: 'Package price',
     updated: 'updated {{date}}',
+    stock: 'At home',
+    stockHint: 'Leave empty if you do not track it',
+    inStock: 'at home: {{amount}}',
     active: 'In use',
     archived: 'Archive',
     empty: 'No ingredients yet',
@@ -148,6 +151,7 @@ export const en = {
       amount: 'Enter an amount greater than 0',
       price: 'Enter a price of 0 or more',
       unitInUse: 'The ingredient is used in recipes, so its unit cannot change',
+      stock: 'Enter 0 or more',
     },
   },
   recipes: {

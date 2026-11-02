@@ -42,6 +42,26 @@ test.describe('ingredients', () => {
     await expect(row).toContainText(/4,50\sRON/);
   });
 
+  test('shows the stock in the list', async ({ app }) => {
+    await addIngredient(app, { name: 'Борошно', amount: '1', unit: 'кг', price: '4,50', stock: '400' });
+    await addIngredient(app, { name: 'Цукор', amount: '1', unit: 'кг', price: '3' });
+
+    await expect(ingredientRow(app, 'Борошно')).toContainText('є вдома: 400 кг');
+    await expect(ingredientRow(app, 'Цукор')).not.toContainText('є вдома');
+  });
+
+  test('clearing the stock removes it from the row', async ({ app }) => {
+    await addIngredient(app, { name: 'Борошно', amount: '1', unit: 'кг', price: '4,50', stock: '0,4' });
+
+    await ingredientRow(app, 'Борошно').click();
+    await expect(app.getByLabel('Є вдома')).toHaveValue('0,4');
+    await app.getByLabel('Є вдома').fill('');
+    await app.getByRole('button', { name: 'Зберегти' }).click();
+
+    await expect(ingredientRow(app, 'Борошно')).toBeVisible();
+    await expect(ingredientRow(app, 'Борошно')).not.toContainText('є вдома');
+  });
+
   test('accepts a dot as the decimal separator', async ({ app }) => {
     await addIngredient(app, { name: 'Масло 82%', amount: '200', unit: 'г', price: '12.99' });
 

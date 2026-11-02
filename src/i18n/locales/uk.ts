@@ -138,6 +138,9 @@ export const uk: Translation = {
     package: 'Розмір упаковки',
     price: 'Ціна упаковки',
     updated: 'оновлено {{date}}',
+    stock: 'Є вдома',
+    stockHint: 'Залиште порожнім, якщо не ведете облік',
+    inStock: 'є вдома: {{amount}}',
     active: 'Активні',
     archived: 'Архів',
     empty: 'Ще немає інгредієнтів',
@@ -149,6 +152,7 @@ export const uk: Translation = {
       amount: 'Введіть кількість більшу за 0',
       price: 'Введіть ціну: 0 або більше',
       unitInUse: 'Інгредієнт уже є в рецептах, тому одиницю змінити не можна',
+      stock: 'Введіть 0 або більше',
     },
   },
   recipes: {

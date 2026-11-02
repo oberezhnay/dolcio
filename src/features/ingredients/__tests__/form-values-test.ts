@@ -12,6 +12,7 @@ const valid: IngredientFormValues = {
   packUnit: 'kg',
   packageAmount: '1',
   price: '4,50',
+  stock: '',
 };
 
 function errorFor(values: Partial<IngredientFormValues>) {
@@ -39,6 +40,15 @@ describe('ingredientFormSchema', () => {
   test('allows a price of 0', () => {
     expect(errorFor({ price: '0' })).toBeUndefined();
   });
+
+  test('a negative stock is invalid', () => {
+    expect(errorFor({ stock: '-1' })).toBe('ingredients.errors.stock');
+    expect(errorFor({ stock: 'abc' })).toBe('ingredients.errors.stock');
+  });
+
+  test.each(['', '0', '0,4'])('accepts stock %p', (stock) => {
+    expect(errorFor({ stock })).toBeUndefined();
+  });
 });
 
 describe('toIngredientInput', () => {
@@ -48,7 +58,20 @@ describe('toIngredientInput', () => {
       unit: 'g',
       packageSize: 1000,
       packagePrice: 450,
+      stockQty: null,
     });
+  });
+
+  test('an empty stock becomes null', () => {
+    expect(toIngredientInput({ ...valid, stock: '' }).stockQty).toBeNull();
+  });
+
+  test('stock is converted with the chosen unit', () => {
+    expect(toIngredientInput({ ...valid, packUnit: 'kg', stock: '0,4' }).stockQty).toBe(400);
+  });
+
+  test('stock 0 is kept as 0', () => {
+    expect(toIngredientInput({ ...valid, stock: '0' }).stockQty).toBe(0);
   });
 
   test('keeps pieces as pieces', () => {
@@ -77,7 +100,16 @@ describe('toFormValues', () => {
       packUnit: 'kg',
       packageAmount: '1,5',
       price: '6,75',
+      stock: '',
     });
+  });
+
+  test('toFormValues shows 400 g of a kg package as 0,4', () => {
+    expect(toFormValues({ ...flour, stockQty: 400 }, 'uk').stock).toBe('0,4');
+  });
+
+  test('shows a stock of 0 as 0', () => {
+    expect(toFormValues({ ...flour, stockQty: 0 }, 'uk').stock).toBe('0');
   });
 
   test('uses the decimal separator of the language', () => {
@@ -90,6 +122,7 @@ describe('toFormValues', () => {
       packUnit: 'g',
       packageAmount: '',
       price: '',
+      stock: '',
     });
   });
 });
