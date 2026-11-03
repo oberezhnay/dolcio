@@ -68,10 +68,10 @@ The first release runs for one account, with local data only. No sync, but with 
 - Packaging: a list of boxes by size with price and optional stock; the order picks boxes, their price feeds the cost, and the summary counts them.
 
 ### Stage 3
-- Profit reports per order and per period.
-- Export to a spreadsheet.
+- Profit report: one month at a time, done orders only; profit per order and for the month.
 
 ### Backlog (after release)
+- Export to a spreadsheet (CSV of a month's orders), when someone needs to hand the numbers on.
 - Telegram bot: client sends a request, confectioner confirms with buttons, order appears in the calendar.
 - Multi-account, login, sync between devices (backend required).
 - Automatic stock deduction: ingredients when production happens, boxes when an order becomes Done (and give them back if it returns to work).
@@ -192,11 +192,11 @@ All functions live in `src/domain` and are pure.
 
 ## 11. Open questions
 
-- Markup: automatic percentage (cost × coefficient), or does the confectioner always enter the price?
-- Which units does the confectioner actually use?
-- App name: confirm Dolcio after checking App Store, Google Play and trademark registries.
 
 ### Resolved
+- App name: Dolcio, confirmed free by the owner.
+- Markup: none. Prices come from the confectioner's fixed price list (assortment `default_price`, per kg or per piece); utilities, fuel for shopping trips and similar costs go into the monthly overhead lines, not into a markup.
+- Units: g/kg, ml/l and pcs are enough.
 - Recipes: each cake is unique. Assortment recipes are templates copied into the order and edited there.
 - Prepayment: an amount entered manually; the app only records it.
 - Overhead split: proportional to order weight or price (user's choice), not equal per order.
