@@ -201,7 +201,7 @@ export function OrderCard({ order, onEdit, onStatus, onPaid }: OrderCardProps) {
             {t('orders.profit')}
             {margin !== null && (
               <AppText variant="caption" color="textMuted">
-                {` · ${t('orders.margin', { percent: margin })}`}
+                {` · ${t('orders.margin', { percent: format.percent(margin) })}`}
               </AppText>
             )}
           </AppText>

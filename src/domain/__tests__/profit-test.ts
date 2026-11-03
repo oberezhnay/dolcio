@@ -33,6 +33,10 @@ describe('marginPercent', () => {
     expect(marginPercent(384, 1000)).toBe(38);
   });
 
+  test('rounds half up, not down', () => {
+    expect(marginPercent(386, 1000)).toBe(39);
+  });
+
   test('is null when price is 0', () => {
     expect(marginPercent(0, 0)).toBeNull();
   });

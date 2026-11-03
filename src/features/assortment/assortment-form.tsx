@@ -250,7 +250,7 @@ function Estimate({ control, yieldUnit, data }: LiveProps) {
       )}
       {estimate.marginPercent !== null && (
         <AppText variant="caption" color="textMuted" style={styles.right}>
-          {t('assortment.margin', { percent: estimate.marginPercent })}
+          {t('assortment.margin', { percent: format.percent(estimate.marginPercent) })}
         </AppText>
       )}
       <AppText variant="caption" color="textMuted">

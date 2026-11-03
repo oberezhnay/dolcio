@@ -160,6 +160,7 @@ describe('<ProfitView />', () => {
     const total = screen.getByTestId('profit-total');
     expect(total).toHaveTextContent('−' + money(5000));
     expect(total).toHaveStyle({ color: colors.light.danger });
+    expect(within(statRows()[0]).getByText('−25%')).toHaveStyle({ color: colors.light.danger });
   });
 
   test('zero revenue shows a dash for the margin', async () => {
@@ -185,6 +186,13 @@ describe('<ProfitView />', () => {
     expect(screen.getByText('Місяць не закрито, цифри попередні')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Закрити місяць' }));
     expect(onOpenOverhead).toHaveBeenCalledWith('2026-11');
+  });
+
+  test('a month without done orders shows no banner', async () => {
+    setData({ orders: [], closedMonths: new Set() });
+    await renderView();
+
+    expect(screen.queryByText('Місяць не закрито, цифри попередні')).toBeNull();
   });
 
   test('a closed month shows no banner', async () => {

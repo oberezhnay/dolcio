@@ -16,12 +16,6 @@ export interface ProfitViewProps {
 }
 
 const DASH = '–';
-const MINUS = '−';
-
-/** A negative figure is written with a real minus sign instead of a hyphen. */
-function withMinus(text: string): string {
-  return text.replace(/^-/, MINUS);
-}
 
 /** Profit of the done orders of one calendar month, and the orders it comes from. */
 export function ProfitView({ onOpenOrder, onOpenOverhead }: ProfitViewProps) {
@@ -34,12 +28,12 @@ export function ProfitView({ onOpenOrder, onOpenOverhead }: ProfitViewProps) {
 
   if (!data.loaded) return <Screen scroll>{null}</Screen>;
 
-  const money = (minor: number) => withMinus(format.money(minor));
-  const percent = (value: number | null) => (value === null ? DASH : withMinus(`${value}%`));
+  const money = format.money;
+  const percent = (value: number | null) => (value === null ? DASH : format.percent(value));
   const tone = (value: number) => (value < 0 ? 'danger' : 'success');
 
-  const stats: [label: string, value: string][] = [
-    [t('profit.margin'), percent(report.margin)],
+  const stats: [label: string, value: string, color?: 'danger'][] = [
+    [t('profit.margin'), percent(report.margin), report.margin !== null && report.margin < 0 ? 'danger' : undefined],
     [t('profit.revenue'), money(report.revenue)],
     [t('profit.cost'), money(report.cost)],
     [t('profit.overhead'), money(report.overhead)],
@@ -56,7 +50,7 @@ export function ProfitView({ onOpenOrder, onOpenOverhead }: ProfitViewProps) {
         <IconButton icon="›" label={t('common.nextMonth')} onPress={() => setMonth(shiftMonth(month, 1))} color="text" />
       </View>
 
-      {!data.closedMonths.has(month) && (
+      {report.count > 0 && !data.closedMonths.has(month) && (
         <Card style={{ gap: spacing.md, backgroundColor: colors.surfaceMuted }}>
           <AppText color="warning">{t('profit.notClosed')}</AppText>
           <Button label={t('profit.closeMonth')} variant="secondary" onPress={() => onOpenOverhead(month)} block />
@@ -70,10 +64,10 @@ export function ProfitView({ onOpenOrder, onOpenOverhead }: ProfitViewProps) {
         <AppText testID="profit-total" variant="heading" color={tone(report.profit)} style={styles.tabular}>
           {money(report.profit)}
         </AppText>
-        {stats.map(([label, value]) => (
+        {stats.map(([label, value, color]) => (
           <View key={label} testID="profit-stat" style={styles.between}>
             <AppText color="textMuted">{label}</AppText>
-            <AppText variant="bodyStrong" style={styles.tabular}>
+            <AppText variant="bodyStrong" color={color} style={styles.tabular}>
               {value}
             </AppText>
           </View>

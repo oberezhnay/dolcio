@@ -54,8 +54,8 @@ test.describe('profit', () => {
     await expect(stats(app).nth(0)).toContainText('92%');
     await expect(stats(app).nth(1)).toContainText(/184,00\sRON/);
     await expect(stats(app).nth(2)).toContainText(/15,00\sRON/);
-    await expect(stats(app).nth(3)).toContainText(/0,00\sRON/);
-    await expect(stats(app).nth(4)).toContainText('2');
+    await expect(stats(app).nth(3)).toHaveText(/^Накладні\s*0,00\sRON$/);
+    await expect(stats(app).nth(4)).toHaveText(/^Виконано\s*2$/);
 
     const rows = app.getByTestId(/^profit-row-/);
     await expect(rows).toHaveCount(2);
@@ -76,7 +76,7 @@ test.describe('profit', () => {
     await openProfit(app);
 
     await expect(app.getByTestId('profit-total')).toHaveText(/^175,00\sRON$/);
-    await expect(stats(app).nth(4)).toContainText('1');
+    await expect(stats(app).nth(4)).toHaveText(/^Виконано\s*1$/);
     await expect(app.getByTestId(/^profit-row-/)).toHaveCount(1);
     await expect(text(app, 'Ірина')).toBeHidden();
   });
@@ -87,6 +87,7 @@ test.describe('profit', () => {
     await expect(text(app, 'Місяць не закрито, цифри попередні')).toBeVisible();
 
     await app.getByRole('button', { name: 'Закрити місяць' }).click();
+    await expect(app).toHaveURL(/[?&]month=\d{4}-\d{2}/);
     await expect(app.getByRole('button', { name: 'Зберегти' })).toBeVisible();
     await app.getByRole('button', { name: '+ Додати статтю' }).click();
     await app.getByLabel('Стаття 1').fill('Електрика');
@@ -101,7 +102,7 @@ test.describe('profit', () => {
     await expect(text(app, 'Місяць не закрито, цифри попередні')).toBeHidden();
     // the 30,00 of overhead is shared by the two done orders: 184,00 − 15,00 − 30,00
     await expect(app.getByTestId('profit-total')).toHaveText(/^139,00\sRON$/);
-    await expect(stats(app).nth(3)).toContainText(/30,00\sRON/);
+    await expect(stats(app).nth(3)).toHaveText(/^Накладні\s*30,00\sRON$/);
   });
 
   test('a row opens the order card', async ({ app }) => {
@@ -110,6 +111,7 @@ test.describe('profit', () => {
 
     await app.getByTestId(/^profit-row-/).filter({ hasText: 'Марія' }).click();
 
+    await expect(app).toHaveURL(/\/orders\//);
     await expect(text(app, 'Марія')).toBeVisible();
     await expect(app.getByRole('button', { name: 'Повернути в роботу' })).toBeVisible();
   });
