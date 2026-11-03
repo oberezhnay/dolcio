@@ -113,6 +113,14 @@ export async function openBackup(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: 'Зберегти копію' })).toBeVisible();
 }
 
+/** Opens Більше → Прибуток. */
+export async function openProfit(page: Page): Promise<void> {
+  await toTabs(page);
+  await page.getByRole('tab', { name: 'Більше' }).click();
+  await text(page, 'Прибуток').click();
+  await expect(page.getByTestId('profit-card')).toBeVisible();
+}
+
 /** Opens Більше → Декор. */
 export async function openDecor(page: Page): Promise<void> {
   await toTabs(page);

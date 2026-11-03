@@ -11,6 +11,8 @@ import {
   formatDayTime,
   formatMoney,
   formatMonth,
+  formatPercent,
+  withMinus,
   formatWeekdayShort,
   type Currency,
 } from './format';
@@ -22,8 +24,10 @@ export function useFormat() {
   const { settings, language } = useSettings();
 
   return {
-    /** minor units, rounded to a whole minor unit first */
-    money: (minor: number) => formatMoney(roundMinor(minor), settings.currency, language),
+    /** minor units, rounded to a whole minor unit first; a loss has a real minus sign */
+    money: (minor: number) => withMinus(formatMoney(roundMinor(minor), settings.currency, language)),
+    /** a whole percent, a negative one with a real minus sign */
+    percent: (value: number) => formatPercent(value),
     date: (date: Date) => formatDate(date, language),
     month: (date: Date) => formatMonth(date, language),
     weekdayShort: (date: Date) => formatWeekdayShort(date, language),

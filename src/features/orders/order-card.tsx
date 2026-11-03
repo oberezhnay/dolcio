@@ -12,7 +12,7 @@ import {
   StatusBadge,
 } from '@/components/ui';
 import { isEditable, nextStep } from '@/domain/order-status';
-import { balanceDue, orderTotals } from '@/domain/profit';
+import { balanceDue, marginPercent, orderTotals } from '@/domain/profit';
 import type { OrderStatus } from '@/domain/types';
 import { formatDecimalInput } from '@/i18n/number-input';
 import { useFormat } from '@/i18n/use-format';
@@ -51,7 +51,7 @@ export function OrderCard({ order, onEdit, onStatus, onPaid }: OrderCardProps) {
     directCost: order.directCost,
     overheadShare: order.overheadShare,
   });
-  const margin = order.price > 0 ? Math.round((totals.profit / order.price) * 100) : null;
+  const margin = marginPercent(totals.profit, order.price);
   const balance = balanceDue(order);
   const phone = phoneOf(order.clientContact);
   const next = nextStep(order.status);
@@ -201,7 +201,7 @@ export function OrderCard({ order, onEdit, onStatus, onPaid }: OrderCardProps) {
             {t('orders.profit')}
             {margin !== null && (
               <AppText variant="caption" color="textMuted">
-                {` · ${t('orders.margin', { percent: margin })}`}
+                {` · ${t('orders.margin', { percent: format.percent(margin) })}`}
               </AppText>
             )}
           </AppText>

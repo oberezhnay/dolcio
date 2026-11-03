@@ -102,7 +102,7 @@ describe('<OrderCard />', () => {
     await renderCard(order({ price: 20000 }));
 
     // 200,00 − 344,45
-    expect(screen.getByText(/^[−-]144,45\sRON$/)).toBeOnTheScreen();
+    expect(screen.getByText(/^−144,45\sRON$/)).toBeOnTheScreen();
   });
 
   test('shows what is left to pay and marks the order paid', async () => {

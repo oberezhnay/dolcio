@@ -11,11 +11,21 @@ const DATE_LOCALES: Record<Language, Locale> = { uk, en: enUS, ro };
 /** Both supported currencies have 100 minor units. */
 const MINOR_PER_MAJOR = 100;
 
+/** A negative figure is written with a real minus sign (U+2212) instead of a hyphen. */
+export function withMinus(text: string): string {
+  return text.replace(/^-/, '−');
+}
+
 /** 125050 (minor units) → "1.250,50 RON" / "1 250,50 ₴" depending on language. */
 export function formatMoney(minor: number, currency: Currency, language: Language): string {
   return new Intl.NumberFormat(language, { style: 'currency', currency }).format(
     minor / MINOR_PER_MAJOR,
   );
+}
+
+/** A whole percent: 38 -> "38%", -25 -> "−25%". */
+export function formatPercent(value: number): string {
+  return withMinus(`${value}%`);
 }
 
 /** "3 листопада 2026" / "3 noiembrie 2026" / "3 November 2026" */

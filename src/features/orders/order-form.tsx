@@ -804,7 +804,7 @@ function SummaryCard(props: SummaryProps) {
           {t('orders.profit')}
           {estimate.marginPercent !== null && (
             <AppText variant="caption" color="textMuted">
-              {` · ${t('orders.margin', { percent: estimate.marginPercent })}`}
+              {` · ${t('orders.margin', { percent: format.percent(estimate.marginPercent) })}`}
             </AppText>
           )}
         </AppText>

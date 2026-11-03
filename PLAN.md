@@ -68,10 +68,10 @@ The first release runs for one account, with local data only. No sync, but with 
 - Packaging: a list of boxes by size with price and optional stock; the order picks boxes, their price feeds the cost, and the summary counts them.
 
 ### Stage 3
-- Profit reports per order and per period.
-- Export to a spreadsheet.
+- Profit report: one month at a time, done orders only; profit per order and for the month.
 
 ### Backlog (after release)
+- Export to a spreadsheet (CSV of a month's orders), when someone needs to hand the numbers on.
 - Telegram bot: client sends a request, confectioner confirms with buttons, order appears in the calendar.
 - Multi-account, login, sync between devices (backend required).
 - Automatic stock deduction: ingredients when production happens, boxes when an order becomes Done (and give them back if it returns to work).
@@ -156,7 +156,7 @@ All functions live in `src/domain` and are pure.
 2. **Orders**: list with filters (status, date, unpaid), create and edit form with lines and editable recipe copy, order card with the cost breakdown (direct cost, overhead, cost) and profit with margin; a loss shows as negative profit in red.
 3. **Assortment**: list, item form with recipe and live cost calculation.
 4. **Shopping** (stage 2): period chips and custom dates, count of orders, ingredients with total (and need / have / to buy where stock is set), then a packaging section.
-5. **More**: ingredients (with optional "at home"), recipes, decor, packaging (boxes with price and stock), profit (stage 3), settings (overhead, closing a month, units), backup (export/import).
+5. **More**: ingredients (with optional "at home"), recipes, decor, packaging (boxes with price and stock), profit (month by month, done orders only), settings (overhead, closing a month, units), backup (export/import).
 
 ## 8. Design
 
@@ -179,7 +179,7 @@ All functions live in `src/domain` and are pure.
 11. Profit per order.
 12. Backup: export and import.
 13. Stage 2: shopping summary, optional stock, packaging with boxes (design: `docs/superpowers/specs/2026-11-02-shopping-list-design.md`).
-14. Stage 3: reports.
+14. Stage 3: profit report, done (design: `docs/superpowers/specs/2026-11-03-profit-report-design.md`). More → Profit: one calendar month, done orders by pickup date, banner while the month's overhead is not closed. Export is in the Backlog.
 15. Release: EAS Build, Play Console listing, privacy policy, Data safety form.
 
 ## 10. Release checklist (Google Play)
@@ -192,11 +192,11 @@ All functions live in `src/domain` and are pure.
 
 ## 11. Open questions
 
-- Markup: automatic percentage (cost × coefficient), or does the confectioner always enter the price?
-- Which units does the confectioner actually use?
-- App name: confirm Dolcio after checking App Store, Google Play and trademark registries.
 
 ### Resolved
+- App name: Dolcio, confirmed free by the owner.
+- Markup: none. Prices come from the confectioner's fixed price list (assortment `default_price`, per kg or per piece); utilities, fuel for shopping trips and similar costs go into the monthly overhead lines, not into a markup.
+- Units: g/kg, ml/l and pcs are enough.
 - Recipes: each cake is unique. Assortment recipes are templates copied into the order and edited there.
 - Prepayment: an amount entered manually; the app only records it.
 - Overhead split: proportional to order weight or price (user's choice), not equal per order.
