@@ -47,7 +47,7 @@ The first release runs for one account, with local data only. No sync, but with 
 - **Styling:** StyleSheet with design tokens from `src/theme`. No Sass, BEM or NativeWind.
 - **Themes:** light and dark. Color tokens are semantic (`background`, `surface`, `text`, `textMuted`, `primary`, `danger`, ...) with a value per theme; components never use raw colors. Default follows the system (`useColorScheme`), override in settings.
 - **Telegram bot with manual confirmation:** planned for after release. The order model already has `source` (`manual` | `telegram`) and `status` (`pending` for unconfirmed).
-- **Multi-account, login, sync:** after release. Requires a backend (Node.js, Express, PostgreSQL).
+- **Multi-account, login, sync:** after release, confirmed by the owner (2026-11-03): the first release stays local-only, data moves between devices through the backup file. It is the first big project after release, started when someone asks for it. Requires a backend (Node.js, Express, PostgreSQL). Existing design helps: text ids and archive-only records. Hard parts: offline conflicts, first upload of local data, account deletion inside the app (Play requirement), GDPR.
 
 ## 3. Scope
 
@@ -180,7 +180,7 @@ All functions live in `src/domain` and are pure.
 12. Backup: export and import.
 13. Stage 2: shopping summary, optional stock, packaging with boxes (design: `docs/superpowers/specs/2026-11-02-shopping-list-design.md`).
 14. Stage 3: profit report, done (design: `docs/superpowers/specs/2026-11-03-profit-report-design.md`). More → Profit: one calendar month, done orders by pickup date, banner while the month's overhead is not closed. Export is in the Backlog.
-15. Release: EAS Build, Play Console listing, privacy policy, Data safety form.
+15. Release: EAS Build, Play Console listing, privacy policy, Data safety form. Testers get the build through EAS or Play closed testing, each with their own local data; a demo backup file (imported through the existing backup screen) gives them a filled app. A new personal Play developer account may need a closed test with a group of testers for a few weeks before public release: check the current rules in Play Console.
 
 ## 10. Release checklist (Google Play)
 
