@@ -18,6 +18,7 @@ function ingredient(id: string, name: string, archived = false): Ingredient {
     packageSize: 1000,
     packagePrice: 1000, // 1 minor unit per gram
     priceUpdatedAt: new Date(),
+    stockQty: null,
     createdAt: new Date(),
     archivedAt: archived ? new Date() : null,
   };

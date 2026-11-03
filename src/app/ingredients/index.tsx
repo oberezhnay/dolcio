@@ -17,6 +17,11 @@ export default function IngredientsScreen() {
   const [archived, setArchived] = useState(false);
   const items = useIngredients(archived);
 
+  const stockText = (unit: Parameters<typeof toDisplayQuantity>[0], qty: number) => {
+    const shown = toDisplayQuantity(unit, qty);
+    return `${formatDecimalInput(shown.amount, language)} ${t(`units.${shown.packUnit}`)}`;
+  };
+
   const add = () => router.push('/ingredients/new');
 
   return (
@@ -52,10 +57,14 @@ export default function IngredientsScreen() {
               const { amount, packUnit } = toDisplayQuantity(item.unit, item.packageSize);
               const size = `${formatDecimalInput(amount, language)} ${t(`units.${packUnit}`)}`;
               const updated = t('ingredients.updated', { date: format.date(item.priceUpdatedAt) });
+              const stock =
+                item.stockQty === null
+                  ? ''
+                  : ` · ${t('ingredients.inStock', { amount: stockText(item.unit, item.stockQty) })}`;
               return (
                 <ListItem
                   title={item.name}
-                  subtitle={`${size} · ${updated}`}
+                  subtitle={`${size} · ${updated}${stock}`}
                   value={format.money(item.packagePrice)}
                   onPress={() => router.push({ pathname: '/ingredients/[id]', params: { id: item.id } })}
                   last={index === items.length - 1}

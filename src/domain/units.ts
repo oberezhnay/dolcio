@@ -13,22 +13,22 @@ const TO_BASE: Record<PackUnit, { unit: BaseUnit; factor: number }> = {
 
 const LARGE: Partial<Record<BaseUnit, PackUnit>> = { g: 'kg', ml: 'l' };
 
-// Base quantities are kept to 1/1000 of a unit, enough for a gram or a millilitre.
-function clean(value: number): number {
+/** Base quantities are kept to 1/1000 of a unit, enough for a gram or a millilitre. */
+export function roundQty(value: number): number {
   return Math.round(value * 1000) / 1000;
 }
 
 /** 1.5 kg → 1500 g. Converted on save. */
 export function toBaseQuantity(amount: number, packUnit: PackUnit): { unit: BaseUnit; qty: number } {
   const { unit, factor } = TO_BASE[packUnit];
-  return { unit, qty: clean(amount * factor) };
+  return { unit, qty: roundQty(amount * factor) };
 }
 
 /** 1500 g → 1.5 kg, 750 g → 750 g. Pieces are never converted. */
 export function toDisplayQuantity(unit: BaseUnit, qty: number): { amount: number; packUnit: PackUnit } {
   const large = LARGE[unit];
   if (large && qty >= 1000) {
-    return { amount: clean(qty / 1000), packUnit: large };
+    return { amount: roundQty(qty / 1000), packUnit: large };
   }
   return { amount: qty, packUnit: unit };
 }

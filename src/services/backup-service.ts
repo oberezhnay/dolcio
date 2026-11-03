@@ -14,12 +14,14 @@ const TABLES: Record<BackupTable, AnySQLiteTable> = {
   recipe_lines: schema.recipeLines,
   assortment_items: schema.assortmentItems,
   decor_items: schema.decorItems,
+  packaging_items: schema.packagingItems,
   overhead_months: schema.overheadMonths,
   overhead_lines: schema.overheadLines,
   orders: schema.orders,
   order_lines: schema.orderLines,
   order_line_ingredients: schema.orderLineIngredients,
   order_decor: schema.orderDecor,
+  order_packaging: schema.orderPackaging,
 };
 
 /** SQLite allows a limited number of bound values per statement; stay well under it. */

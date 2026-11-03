@@ -24,6 +24,7 @@ function order(patch: Partial<OrderDetails> = {}): OrderDetails {
     costCalculatedAt: new Date(),
     createdAt: new Date(),
     updatedAt: new Date(),
+    packaging: [],
     lines: [
       {
         assortmentItemId: 'cake',
@@ -76,6 +77,16 @@ describe('<OrderCard />', () => {
     expect(screen.getByText(/^344,45\sRON$/)).toBeOnTheScreen();
     expect(screen.getByText(/^305,55\sRON$/)).toBeOnTheScreen();
     expect(screen.getByText(' · маржа 47%')).toBeOnTheScreen();
+  });
+
+  test('lists the boxes in the composition', async () => {
+    await renderCard(
+      order({ packaging: [{ packagingId: 'b1', name: 'Коробка 20×20', qty: 2, unitCost: 1200 }] }),
+    );
+
+    expect(screen.getByText('Коробка 20×20 ×2')).toBeOnTheScreen();
+    expect(screen.getByText(/^24,00\sRON$/)).toBeOnTheScreen();
+    expect(screen.getByText('Інша упаковка')).toBeOnTheScreen();
   });
 
   test('breaks the cost into direct cost and overhead', async () => {

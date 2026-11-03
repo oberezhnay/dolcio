@@ -32,6 +32,13 @@ export interface OrderDecorFormValue {
   unitCost: string;
 }
 
+export interface OrderPackagingFormValue {
+  packagingId: Id;
+  name: string;
+  qty: string;
+  unitCost: string;
+}
+
 /** The form works with strings as typed; see toOrderInput for the conversion. */
 export interface OrderFormValues {
   clientName: string;
@@ -41,6 +48,7 @@ export interface OrderFormValues {
   dueTime: string;
   lines: OrderLineFormValue[];
   decor: OrderDecorFormValue[];
+  packaging: OrderPackagingFormValue[];
   packagingCost: string;
   price: string;
   /** true until the price is typed by hand: the price follows suggestedPrice() */
@@ -127,15 +135,27 @@ function decorCost(decor: OrderDecorFormValue[]): number {
   }, 0);
 }
 
-/** Line prices + decor + packaging, minor units. */
+function boxesCost(packaging: OrderPackagingFormValue[]): number {
+  return packaging.reduce((sum, item) => {
+    const qty = parseDecimal(item.qty);
+    return qty !== null && qty > 0 ? sum + qty * moneyOrZero(item.unitCost) : sum;
+  }, 0);
+}
+
+/** Line prices + decor + boxes + other packaging, minor units. */
 export function suggestedPrice(values: OrderFormValues): number {
   const lines = values.lines.reduce((sum, line) => sum + moneyOrZero(line.price), 0);
-  return roundMinor(lines + decorCost(values.decor) + moneyOrZero(values.packagingCost));
+  return roundMinor(lines + decorCost(values.decor) + boxesCost(values.packaging) + moneyOrZero(values.packagingCost));
 }
 
 function positive(text: string) {
   const value = parseDecimal(text);
   return value !== null && value > 0;
+}
+
+function positiveInteger(text: string) {
+  const value = parseDecimal(text);
+  return value !== null && Number.isInteger(value) && value > 0;
 }
 
 function nonNegativeMoney(text: string) {
@@ -174,6 +194,14 @@ export const orderFormSchema = z
         decorId: z.string().nullable(),
         name: z.string().trim().min(1, 'orders.errors.decorName'),
         qty: z.string().refine(positive, 'orders.errors.amount'),
+        unitCost: z.string().refine(nonNegativeMoney, 'orders.errors.price'),
+      }),
+    ),
+    packaging: z.array(
+      z.object({
+        packagingId: z.string(),
+        name: z.string(),
+        qty: z.string().refine(positiveInteger, 'orders.errors.amount'),
         unitCost: z.string().refine(nonNegativeMoney, 'orders.errors.price'),
       }),
     ),
@@ -224,6 +252,11 @@ export function toOrderInput(values: OrderFormValues): OrderInput {
       qty: parseDecimal(item.qty) ?? 0,
       unitCost: moneyOrZero(item.unitCost),
     })),
+    packaging: values.packaging.map((item) => ({
+      packagingId: item.packagingId,
+      qty: parseDecimal(item.qty) ?? 0,
+      unitCost: moneyOrZero(item.unitCost),
+    })),
   };
 }
 
@@ -236,6 +269,7 @@ export function toOrderFormValues(order: OrderDetails | undefined, language: Lan
       dueTime: '',
       lines: [],
       decor: [],
+      packaging: [],
       packagingCost: '',
       price: '',
       priceAuto: true,
@@ -259,6 +293,12 @@ export function toOrderFormValues(order: OrderDetails | undefined, language: Lan
     })),
     decor: order.decor.map((item) => ({
       decorId: item.decorId,
+      name: item.name,
+      qty: formatDecimalInput(item.qty, language),
+      unitCost: formatMoneyInput(item.unitCost, language),
+    })),
+    packaging: order.packaging.map((item) => ({
+      packagingId: item.packagingId,
       name: item.name,
       qty: formatDecimalInput(item.qty, language),
       unitCost: formatMoneyInput(item.unitCost, language),
@@ -301,6 +341,10 @@ export function estimateOrder(
     lines,
     prices,
     decor: [{ unitCost: decorCost(values.decor), qty: 1 }],
+    boxes: values.packaging.flatMap((item) => {
+      const qty = parseDecimal(item.qty);
+      return qty !== null && qty > 0 ? [{ unitCost: moneyOrZero(item.unitCost), qty }] : [];
+    }),
     packagingCost: moneyOrZero(values.packagingCost),
   });
   const price = effectivePrice(values);

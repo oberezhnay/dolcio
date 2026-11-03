@@ -16,6 +16,7 @@ const sugar: Ingredient = {
   packageSize: 1000,
   packagePrice: 800,
   priceUpdatedAt: new Date(),
+  stockQty: null,
   createdAt: new Date(),
   archivedAt: null,
 };

@@ -31,6 +31,7 @@ describe('createIngredient', () => {
       id,
       ...butter,
       priceUpdatedAt: day1,
+      stockQty: null,
       createdAt: day1,
       archivedAt: null,
     });
@@ -103,6 +104,54 @@ describe('updateIngredient', () => {
 
   test('throws for an unknown id', async () => {
     await expect(updateIngredient('missing', butter)).rejects.toThrow(/missing/);
+  });
+});
+
+describe('ingredient stock', () => {
+  test('stores stock in base units', async () => {
+    const id = await createIngredient({ ...butter, stockQty: 350 });
+
+    expect((await getIngredient(id))?.stockQty).toBe(350);
+  });
+
+  test('stock 0 is stored as 0, not null', async () => {
+    const id = await createIngredient({ ...butter, stockQty: 0 });
+
+    expect((await getIngredient(id))?.stockQty).toBe(0);
+  });
+
+  test('a new ingredient without stock has null', async () => {
+    const id = await createIngredient(butter);
+
+    expect((await getIngredient(id))?.stockQty).toBeNull();
+  });
+
+  test('editing only the stock does not move the price date', async () => {
+    const id = await createIngredient(butter, day1);
+
+    await updateIngredient(id, { ...butter, stockQty: 120 }, day2);
+
+    expect(await getIngredient(id)).toMatchObject({ stockQty: 120, priceUpdatedAt: day1 });
+  });
+
+  test('update without the stockQty key keeps the stock', async () => {
+    const id = await createIngredient({ ...butter, stockQty: 200 }, day1);
+
+    await updateIngredient(id, { ...butter, name: 'Масло вершкове' }, day2);
+
+    expect((await getIngredient(id))?.stockQty).toBe(200);
+  });
+
+  test('null clears it', async () => {
+    const id = await createIngredient({ ...butter, stockQty: 200 }, day1);
+
+    await updateIngredient(id, { ...butter, stockQty: null }, day2);
+
+    expect((await getIngredient(id))?.stockQty).toBeNull();
+  });
+
+  test('rejects negative stock', async () => {
+    await expect(createIngredient({ ...butter, stockQty: -1 })).rejects.toThrow();
   });
 });
 

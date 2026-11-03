@@ -12,3 +12,4 @@ export * from './month';
 export * from './order-status';
 export * from './calendar';
 export * from './backup';
+export * from './shopping';

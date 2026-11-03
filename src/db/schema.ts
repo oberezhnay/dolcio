@@ -25,6 +25,8 @@ export const ingredients = sqliteTable('ingredients', {
   /** package price in minor units */
   packagePrice: integer('package_price').notNull(),
   priceUpdatedAt: integer('price_updated_at', { mode: 'timestamp_ms' }).notNull(),
+  /** optional stock in base units; null = not tracked */
+  stockQty: real('stock_qty'),
   createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
   /** set instead of deleting, so recipes and orders keep their references */
   archivedAt: integer('archived_at', { mode: 'timestamp_ms' }),
@@ -267,5 +269,50 @@ export const orderDecor = sqliteTable(
   (table) => [
     index('order_decor_order_idx').on(table.orderId),
     check('order_decor_values', sql`${table.qty} > 0 AND ${table.unitCost} >= 0`),
+  ],
+);
+
+/** Packaging (boxes, ribbons...): a unit cost and an optional stock count. */
+export const packagingItems = sqliteTable(
+  'packaging_items',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    /** minor units per piece */
+    unitCost: integer('unit_cost').notNull(),
+    /** optional stock in pieces; null = not tracked */
+    stockQty: integer('stock_qty'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    archivedAt: integer('archived_at', { mode: 'timestamp_ms' }),
+  },
+  (table) => [
+    check(
+      'packaging_items_values',
+      sql`${table.unitCost} >= 0 AND (${table.stockQty} IS NULL OR ${table.stockQty} >= 0)`,
+    ),
+  ],
+);
+
+/** Packaging on an order; name and cost are copied when added. */
+export const orderPackaging = sqliteTable(
+  'order_packaging',
+  {
+    id: text('id').primaryKey(),
+    orderId: text('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull(),
+    packagingId: text('packaging_id')
+      .notNull()
+      .references(() => packagingItems.id),
+    name: text('name').notNull(),
+    qty: real('qty').notNull(),
+    /** minor units per piece */
+    unitCost: integer('unit_cost').notNull(),
+  },
+  (table) => [
+    index('order_packaging_order_idx').on(table.orderId),
+    index('order_packaging_packaging_idx').on(table.packagingId),
+    check('order_packaging_values', sql`${table.qty} > 0 AND ${table.unitCost} >= 0`),
   ],
 );

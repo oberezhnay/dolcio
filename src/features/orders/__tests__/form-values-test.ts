@@ -105,6 +105,7 @@ function form(patch: Partial<OrderFormValues> = {}): OrderFormValues {
     dueTime: '14:00',
     lines: [newLine(cake, recipe, 2, graph, 'uk')],
     decor: [{ decorId: null, name: 'Топер', qty: '1', unitCost: '25' }],
+    packaging: [],
     packagingCost: '18',
     price: '',
     priceAuto: true,
@@ -120,6 +121,13 @@ describe('suggestedPrice', () => {
     // 360,00 + 25,00 + 18,00
     expect(suggestedPrice(form())).toBe(40300);
   });
+
+  test('suggestedPrice includes boxes', () => {
+    const lines = [{ ...newLine(cake, recipe, 1, graph, 'uk'), price: '100' }];
+    const box = { packagingId: 'b1', name: 'Коробка', qty: '2', unitCost: '12' };
+    // 100,00 + 2 × 12,00
+    expect(suggestedPrice(form({ lines, decor: [], packagingCost: '', packaging: [box] }))).toBe(12400);
+  });
 });
 
 describe('orderFormSchema', () => {
@@ -130,6 +138,18 @@ describe('orderFormSchema', () => {
 
   test('accepts a valid order; an auto price needs no typing', () => {
     expect(errors({})).toEqual([]);
+  });
+
+  test('a box with quantity 0 is invalid', () => {
+    const box = { packagingId: 'b1', name: 'Коробка', qty: '0', unitCost: '12' };
+    expect(errors({ packaging: [box] })).toEqual(['orders.errors.amount']);
+    expect(errors({ packaging: [{ ...box, qty: '1', unitCost: '-1' }] })).toEqual(['orders.errors.price']);
+  });
+
+  test('a box with a fractional quantity is invalid', () => {
+    const box = { packagingId: 'b1', name: 'Коробка', qty: '1,5', unitCost: '12' };
+    expect(errors({ packaging: [box] })).toEqual(['orders.errors.amount']);
+    expect(errors({ packaging: [{ ...box, qty: '2' }] })).toEqual([]);
   });
 
   test('requires a client, a date and a valid time', () => {
@@ -177,7 +197,15 @@ describe('toOrderInput', () => {
         },
       ],
       decor: [{ decorId: null, name: 'Топер', qty: 1, unitCost: 2500 }],
+      packaging: [],
     });
+  });
+
+  test('toOrderInput maps boxes without the name', () => {
+    const box = { packagingId: 'b1', name: 'Коробка', qty: '2', unitCost: '12' };
+    expect(toOrderInput(form({ packaging: [box] })).packaging).toEqual([
+      { packagingId: 'b1', qty: 2, unitCost: 1200 },
+    ]);
   });
 
   test('a manual price is kept', () => {
@@ -194,6 +222,7 @@ describe('toOrderFormValues', () => {
       dueTime: '',
       lines: [],
       decor: [],
+      packaging: [],
       packagingCost: '',
       price: '',
       priceAuto: true,
@@ -201,6 +230,26 @@ describe('toOrderFormValues', () => {
       paid: false,
       notes: '',
     });
+  });
+
+  test('toOrderFormValues restores boxes with their saved name and price', () => {
+    const saved = {
+      clientName: 'О',
+      clientContact: '',
+      dueAt: new Date(2026, 10, 8, 9, 5),
+      price: 0,
+      prepayment: 0,
+      paid: false,
+      packagingCost: 0,
+      notes: '',
+      lines: [],
+      decor: [],
+      packaging: [{ packagingId: 'b1', name: 'Коробка', qty: 2, unitCost: 1200 }],
+    } as unknown as OrderDetails;
+
+    expect(toOrderFormValues(saved, 'uk').packaging).toEqual([
+      { packagingId: 'b1', name: 'Коробка', qty: '2', unitCost: '12,00' },
+    ]);
   });
 
   test('a saved order keeps its price as typed (not auto)', () => {
@@ -225,6 +274,7 @@ describe('toOrderFormValues', () => {
         },
       ],
       decor: [],
+      packaging: [],
     } as unknown as OrderDetails;
 
     expect(toOrderFormValues(saved, 'uk')).toMatchObject({
@@ -250,6 +300,12 @@ describe('estimateOrder', () => {
       profit: 33400,
       marginPercent: 83,
     });
+  });
+
+  test('estimateOrder counts boxes in the direct cost', () => {
+    const box = { packagingId: 'b1', name: 'Коробка', qty: '2', unitCost: '12' };
+    // 5900 + 2 × 1200
+    expect(estimateOrder(form({ packaging: [box] }), prices, 0).direct).toBe(8300);
   });
 
   test('skips values not typed yet', () => {

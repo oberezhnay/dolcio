@@ -161,6 +161,13 @@ export function OrderCard({ order, onEdit, onStatus, onPaid }: OrderCardProps) {
             value={format.money(item.qty * item.unitCost)}
           />
         ))}
+        {order.packaging.map((item, index) => (
+          <ListItem
+            key={`box-${index}`}
+            title={`${item.name} ×${formatDecimalInput(item.qty, language)}`}
+            value={format.money(item.qty * item.unitCost)}
+          />
+        ))}
         {order.packagingCost > 0 && (
           <ListItem title={t('orders.packaging')} value={format.money(order.packagingCost)} />
         )}

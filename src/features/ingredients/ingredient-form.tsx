@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { ReactNode } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -49,6 +49,8 @@ export function IngredientForm({
     defaultValues: initialValues,
     mode: 'onTouched',
   });
+
+  const packUnit = useWatch({ control, name: 'packUnit' });
 
   // Zod messages are i18n keys (see form-values.ts).
   const errorText = (message?: string): string | undefined =>
@@ -135,6 +137,22 @@ export function IngredientForm({
               onChangeText={field.onChange}
               onBlur={field.onBlur}
               error={errorText(errors.price?.message)}
+              keyboardType="decimal-pad"
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="stock"
+          render={({ field }) => (
+            <TextField
+              label={t('ingredients.stock')}
+              help={t('ingredients.stockHint')}
+              unit={t(`units.${packUnit}`)}
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+              error={errorText(errors.stock?.message)}
               keyboardType="decimal-pad"
             />
           )}

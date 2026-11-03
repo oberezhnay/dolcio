@@ -57,6 +57,21 @@ describe('parseBackup', () => {
     expect(parseBackup(file({ schemaVersion: 5 }), 7).schemaVersion).toBe(5);
   });
 
+  test('accepts a file without the tables added later', () => {
+    const { packaging_items: _items, order_packaging: _lines, ...older } = emptyTables();
+
+    const parsed = parseBackup(file({ schemaVersion: 7, tables: older }), 8);
+
+    expect(parsed.tables.packaging_items).toEqual([]);
+    expect(parsed.tables.order_packaging).toEqual([]);
+  });
+
+  test('a file from schema 8 or newer must hold the later tables', () => {
+    const { packaging_items: _items, order_packaging: _lines, ...older } = emptyTables();
+
+    expect(failure(file({ schemaVersion: 8, tables: older }), 8).code).toBe('invalid');
+  });
+
   test.each([
     ['not JSON', 'not json at all'],
     ['a JSON array', '[]'],

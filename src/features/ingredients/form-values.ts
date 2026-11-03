@@ -11,6 +11,8 @@ export interface IngredientFormValues {
   packUnit: PackUnit;
   packageAmount: string;
   price: string;
+  /** typed in the unit chosen for the package; '' means not tracked */
+  stock: string;
 }
 
 export const PACK_UNITS: readonly PackUnit[] = ['g', 'kg', 'ml', 'l', 'pcs'];
@@ -27,6 +29,11 @@ export const ingredientFormSchema = z.object({
     const value = parseMoney(text);
     return value !== null && value >= 0;
   }, 'ingredients.errors.price'),
+  stock: z.string().refine((text) => {
+    if (text.trim() === '') return true;
+    const value = parseDecimal(text);
+    return value !== null && value >= 0;
+  }, 'ingredients.errors.stock'),
 });
 
 /** Validated form values → service input (base units, minor units). */
@@ -37,6 +44,10 @@ export function toIngredientInput(values: IngredientFormValues): IngredientInput
     unit,
     packageSize: qty,
     packagePrice: parseMoney(values.price) ?? 0,
+    stockQty:
+      values.stock.trim() === ''
+        ? null
+        : toBaseQuantity(parseDecimal(values.stock) ?? 0, values.packUnit).qty,
   };
 }
 
@@ -45,7 +56,7 @@ export function toFormValues(
   language: Language,
 ): IngredientFormValues {
   if (!ingredient) {
-    return { name: '', packUnit: 'g', packageAmount: '', price: '' };
+    return { name: '', packUnit: 'g', packageAmount: '', price: '', stock: '' };
   }
   const { amount, packUnit } = toDisplayQuantity(ingredient.unit, ingredient.packageSize);
   return {
@@ -53,5 +64,9 @@ export function toFormValues(
     packUnit,
     packageAmount: formatDecimalInput(amount, language),
     price: formatMoneyInput(ingredient.packagePrice, language),
+    stock:
+      ingredient.stockQty === null
+        ? ''
+        : formatDecimalInput(ingredient.stockQty / toBaseQuantity(1, packUnit).qty, language),
   };
 }

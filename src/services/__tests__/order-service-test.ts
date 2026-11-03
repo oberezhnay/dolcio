@@ -1,6 +1,10 @@
 /**
  * @jest-environment node
  */
+import { eq } from 'drizzle-orm';
+
+import { db } from '@/db/client';
+import { orderPackaging, orders } from '@/db/schema';
 import { installTestDb } from '@/test/test-db';
 
 import { createAssortmentItem } from '../assortment-service';
@@ -15,6 +19,7 @@ import {
   type OrderInput,
 } from '../order-service';
 import { closeOverheadMonth, saveOverheadMonth } from '../overhead-service';
+import { archivePackagingItem, createPackagingItem, updatePackagingItem } from '../packaging-service';
 import { createRecipe } from '../recipe-service';
 import { ensureSettings } from '../settings-service';
 
@@ -288,5 +293,84 @@ describe('ingredient used in an order', () => {
     await expect(
       updateIngredient(sugar, { name: 'Цукор', unit: 'pcs', packageSize: 10, packagePrice: 800 }),
     ).rejects.toBeInstanceOf(IngredientUnitInUseError);
+  });
+});
+
+describe('boxes', () => {
+  let box: string;
+  beforeEach(async () => {
+    box = await createPackagingItem({ name: 'Коробка 20 см', unitCost: 1200 });
+  });
+  const boxLine = (qty = 2) => ({ packagingId: box, qty, unitCost: 1200 });
+
+  test('createOrder adds box lines to the direct cost', async () => {
+    const id = await createOrder(cakeOrder({ packaging: [boxLine()] }));
+
+    expect((await getOrder(id))?.directCost).toBe(5300 + 2400);
+  });
+
+  test('createOrder rejects a fractional box quantity', async () => {
+    await expect(createOrder(cakeOrder({ packaging: [boxLine(1.5)] }))).rejects.toThrow();
+  });
+
+  test('getOrder returns the box lines with the copied name', async () => {
+    const id = await createOrder(cakeOrder({ packaging: [boxLine()] }));
+
+    expect((await getOrder(id))?.packaging).toEqual([
+      { packagingId: box, name: 'Коробка 20 см', qty: 2, unitCost: 1200 },
+    ]);
+  });
+
+  test('updateOrder replaces the box lines', async () => {
+    const other = await createPackagingItem({ name: 'Стрічка', unitCost: 300 });
+    const id = await createOrder(cakeOrder({ packaging: [boxLine()] }));
+
+    await updateOrder(id, cakeOrder({ packaging: [{ packagingId: other, qty: 3, unitCost: 300 }] }));
+
+    const order = await getOrder(id);
+    expect(order?.packaging).toEqual([{ packagingId: other, name: 'Стрічка', qty: 3, unitCost: 300 }]);
+    expect(order?.directCost).toBe(5300 + 900);
+  });
+
+  test('renaming a box and changing its price later does not change the saved order', async () => {
+    const id = await createOrder(cakeOrder({ packaging: [boxLine()] }));
+
+    await updatePackagingItem(box, { name: 'Нова коробка', unitCost: 5000 });
+
+    expect((await getOrder(id))?.packaging).toEqual([
+      { packagingId: box, name: 'Коробка 20 см', qty: 2, unitCost: 1200 },
+    ]);
+  });
+
+  test('a done order keeps its direct cost when the box price changes later', async () => {
+    const id = await createOrder(cakeOrder({ packaging: [boxLine()] }));
+    await setOrderStatus(id, 'in_progress');
+    await setOrderStatus(id, 'done');
+
+    await updatePackagingItem(box, { name: 'Коробка 20 см', unitCost: 5000 });
+
+    expect(await getOrder(id)).toMatchObject({ directCost: 7700, directFrozen: true });
+  });
+
+  test('an archived box is still shown on an order that uses it', async () => {
+    const id = await createOrder(cakeOrder({ packaging: [boxLine()] }));
+
+    await archivePackagingItem(box);
+
+    expect((await getOrder(id))?.packaging).toHaveLength(1);
+  });
+
+  test('rejects an unknown box', async () => {
+    await expect(
+      createOrder(cakeOrder({ packaging: [{ packagingId: 'nope', qty: 1, unitCost: 100 }] })),
+    ).rejects.toThrow('Unknown packaging item: nope');
+  });
+
+  test('deleting the order cascades to its box lines', async () => {
+    const id = await createOrder(cakeOrder({ packaging: [boxLine()] }));
+
+    await db.delete(orders).where(eq(orders.id, id));
+
+    expect(await db.select().from(orderPackaging)).toEqual([]);
   });
 });

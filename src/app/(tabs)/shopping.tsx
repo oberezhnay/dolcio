@@ -1,6 +1,5 @@
-import { ComingSoon } from '@/components/coming-soon';
+import { ShoppingView } from '@/features/shopping/shopping-view';
 
-// Shopping list (stage 2).
 export default function ShoppingTab() {
-  return <ComingSoon />;
+  return <ShoppingView />;
 }

@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import type { Recipe } from '@/domain/types';
 import type { AssortmentItem } from '@/services/assortment-service';
 import type { DecorItem } from '@/services/decor-service';
+import type { PackagingItem } from '@/services/packaging-service';
 import type { Ingredient } from '@/services/ingredient-service';
 import type { RecipeRow } from '@/services/recipe-service';
 import { renderWithSettings } from '@/test/render';
@@ -19,6 +20,7 @@ function ingredient(id: string, name: string, packagePrice: number): Ingredient 
     packageSize: 1000,
     packagePrice,
     priceUpdatedAt: new Date(),
+    stockQty: null,
     createdAt: new Date(),
     archivedAt: null,
   };
@@ -66,6 +68,9 @@ const topper: DecorItem = {
   createdAt: new Date(),
   archivedAt: null,
 };
+function box(id: string, name: string, unitCost: number, archivedAt: Date | null = null): PackagingItem {
+  return { id, name, unitCost, stockQty: null, createdAt: new Date(), archivedAt };
+}
 const data: OrderData = {
   loaded: true,
   recipes: [honey],
@@ -76,6 +81,7 @@ const data: OrderData = {
   assortment: [cake],
   assortmentById: new Map([[cake.id, cake]]),
   decor: [topper],
+  packaging: [box('b1', 'Коробка 20×20', 1200), box('b2', 'Стара коробка', 500, new Date())],
 };
 
 function renderForm(props: Partial<React.ComponentProps<typeof OrderForm>> = {}) {
@@ -136,7 +142,7 @@ describe('<OrderForm />', () => {
   test('the price follows the sum until typed by hand', async () => {
     await renderForm();
     await addCake();
-    await fireEvent.changeText(screen.getByLabelText('Пакування'), '18');
+    await fireEvent.changeText(screen.getByLabelText('Інша упаковка'), '18');
     expect(screen.getByLabelText('Ціна')).toHaveDisplayValue('198,00');
 
     await fireEvent.changeText(screen.getByLabelText('Ціна'), '250');
@@ -158,6 +164,27 @@ describe('<OrderForm />', () => {
     await fireEvent.press(screen.getAllByRole('button', { name: '+ Додати' })[1]);
     await fireEvent.press(screen.getByRole('button', { name: /^Вписати вручну/ }));
     expect(screen.getByLabelText('Декор 2')).toHaveDisplayValue('');
+  });
+
+  test('choosing a box adds a row with the box price and quantity 1', async () => {
+    await renderForm();
+    await addCake();
+
+    await fireEvent.press(screen.getAllByRole('button', { name: '+ Додати' })[2]);
+    await fireEvent.press(screen.getByRole('button', { name: /^Коробка 20×20/ }));
+
+    expect(screen.getByLabelText('Кількість: Коробка 20×20')).toHaveDisplayValue('1');
+    expect(screen.getByLabelText('Ціна 1 шт: Коробка 20×20')).toHaveDisplayValue('12,00');
+    expect(screen.getByLabelText('Ціна')).toHaveDisplayValue('192,00');
+  });
+
+  test('the picker offers only active boxes', async () => {
+    await renderForm();
+
+    await fireEvent.press(screen.getAllByRole('button', { name: '+ Додати' })[2]);
+
+    expect(screen.getByRole('button', { name: /^Коробка 20×20/ })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Стара коробка/ })).toBeNull();
   });
 
   test('shows live cost and profit; overhead comes after saving', async () => {

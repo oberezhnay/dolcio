@@ -1,9 +1,11 @@
 import type { Page } from '@playwright/test';
 
 import {
+  addPackaging,
   expect,
   ingredientRow as row,
   isTruncated,
+  openPackaging,
   seedOrderBasics as seed,
   test,
   text,
@@ -43,11 +45,64 @@ async function createOrder(app: Page, client = 'Олександра Ковал�
   await app.getByRole('button', { name: 'Більше: Кількість: Торт «Медовик»' }).click();
   await app.getByRole('button', { name: '+ Додати' }).nth(1).click();
   await row(app, 'Топер').click();
-  await app.getByLabel('Пакування').fill('18');
+  await app.getByLabel('Інша упаковка').fill('18');
   await app.getByLabel('Передоплата').fill('100');
 }
 
+/** A new order for one kg of the cake and a box picked from the packaging list. */
+async function createBoxOrder(app: Page) {
+  await openOrders(app);
+  await app.getByRole('button', { name: '+ Додати' }).first().click();
+  await app.getByLabel('Ім’я').fill('Марія');
+  await app.getByRole('button', { name: /^Дата видачі:/ }).click();
+  await app.getByRole('button', { name: 'Наступний місяць' }).click();
+  await app.getByRole('button', { name: new RegExp(`^8 `) }).first().click();
+  await app.getByLabel('Час', { exact: true }).fill('14:00');
+  await app.getByRole('button', { name: '+ Додати' }).first().click();
+  await row(app, 'Торт «Медовик»').click();
+  await app.getByRole('button', { name: '+ Додати' }).nth(2).click();
+  await row(app, 'Коробка 20×20').click();
+}
+
 test.describe('orders', () => {
+  test('an order with a box: the price suggestion includes the box and the card lists it', async ({ app }) => {
+    await seed(app);
+    await openPackaging(app);
+    await addPackaging(app, { name: 'Коробка 20×20', price: '12' });
+    await createBoxOrder(app);
+
+    await expect(app.getByLabel('Кількість: Коробка 20×20')).toHaveValue('1');
+    await expect(app.getByLabel('Ціна 1 шт: Коробка 20×20')).toHaveValue('12,00');
+    // 180,00 cake + 12,00 box
+    await expect(app.getByLabel('Ціна', { exact: true })).toHaveValue('192,00');
+    await app.getByRole('button', { name: 'Зберегти' }).click();
+
+    await expect(text(app, 'Коробка 20×20 ×1')).toBeVisible();
+    await expect(app.getByText(/^12,00\sRON$/)).toBeVisible();
+  });
+
+  test('saved box price stays after the box price changes', async ({ app }) => {
+    await seed(app);
+    await openPackaging(app);
+    await addPackaging(app, { name: 'Коробка 20×20', price: '12' });
+    await createBoxOrder(app);
+    await app.getByRole('button', { name: 'Зберегти' }).click();
+    await expect(text(app, 'Коробка 20×20 ×1')).toBeVisible();
+
+    await openPackaging(app);
+    await row(app, 'Коробка 20×20').click();
+    await app.getByLabel('Ціна 1 шт').fill('20');
+    await app.getByRole('button', { name: 'Зберегти' }).click();
+    await expect(row(app, 'Коробка 20×20')).toBeVisible();
+
+    await openOrders(app);
+    await app.getByRole('button', { name: /^Марія/ }).click();
+    await expect(text(app, 'Коробка 20×20 ×1')).toBeVisible();
+    await expect(app.getByText(/^12,00\sRON$/)).toBeVisible();
+    await app.getByRole('button', { name: 'Редагувати' }).click();
+    await expect(app.getByLabel('Ціна 1 шт: Коробка 20×20')).toHaveValue('12,00');
+  });
+
   test('asks for an assortment item first', async ({ app }) => {
     await openOrders(app);
 
