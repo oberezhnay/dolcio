@@ -15,6 +15,7 @@ export default function MoreTab() {
         <ListItem title={t('more.packaging')} onPress={() => router.push('/packaging')} last />
       </Card>
       <Card flush>
+        <ListItem title={t('more.profit')} onPress={() => router.push('/profit')} />
         <ListItem title={t('more.overhead')} onPress={() => router.push('/overhead')} />
         <ListItem title={t('more.settings')} onPress={() => router.push('/settings')} />
         <ListItem title={t('more.backup')} onPress={() => router.push('/backup')} last />

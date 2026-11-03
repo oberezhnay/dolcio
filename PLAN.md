@@ -156,7 +156,7 @@ All functions live in `src/domain` and are pure.
 2. **Orders**: list with filters (status, date, unpaid), create and edit form with lines and editable recipe copy, order card with the cost breakdown (direct cost, overhead, cost) and profit with margin; a loss shows as negative profit in red.
 3. **Assortment**: list, item form with recipe and live cost calculation.
 4. **Shopping** (stage 2): period chips and custom dates, count of orders, ingredients with total (and need / have / to buy where stock is set), then a packaging section.
-5. **More**: ingredients (with optional "at home"), recipes, decor, packaging (boxes with price and stock), profit (stage 3), settings (overhead, closing a month, units), backup (export/import).
+5. **More**: ingredients (with optional "at home"), recipes, decor, packaging (boxes with price and stock), profit (month by month, done orders only), settings (overhead, closing a month, units), backup (export/import).
 
 ## 8. Design
 
@@ -179,7 +179,7 @@ All functions live in `src/domain` and are pure.
 11. Profit per order.
 12. Backup: export and import.
 13. Stage 2: shopping summary, optional stock, packaging with boxes (design: `docs/superpowers/specs/2026-11-02-shopping-list-design.md`).
-14. Stage 3: reports.
+14. Stage 3: profit report, done (design: `docs/superpowers/specs/2026-11-03-profit-report-design.md`). More → Profit: one calendar month, done orders by pickup date, banner while the month's overhead is not closed. Export is in the Backlog.
 15. Release: EAS Build, Play Console listing, privacy policy, Data safety form.
 
 ## 10. Release checklist (Google Play)
